@@ -821,7 +821,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.11.26";
+const VERSAO = "2026.11.30b";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -2102,7 +2102,7 @@ function vHome(){
   return `
   <div class="pagehead">
     <div><h1>AEPs 2026</h1><p>Uma AEP por cargo/função, com o andamento do plano PLA202609SA20-30 (SIG).</p></div>
-    <div class="row"><button class="btn" type="button" data-act="repAbrir">Replanejar mês</button><button class="btn" type="button" data-act="evAbrir">Evidência do mês para o SIG</button><button class="btn" type="button" data-act="pdfMeta" id="btnPDFmeta">PDF: acompanhamento da meta</button><button class="btn" type="button" data-act="listaExcel" id="btnListaX">Lista em Excel</button><button class="btn" type="button" data-act="planoSIG" id="btnPlanoX">Refazer plano do SIG</button><button class="btn" type="button" data-act="toggleExport">Exportar para o PGR</button><button class="btn primary" type="button" data-act="nova">+ Nova AEP</button></div>
+    <div class="row"><button class="btn" type="button" data-act="repAbrir">Replanejar mês</button><button class="btn" type="button" data-act="evAbrir">Evidência do mês para o SIG</button><button class="btn" type="button" data-act="listaExcel" id="btnListaX">Lista em Excel</button><button class="btn" type="button" data-act="planoSIG" id="btnPlanoX">Refazer plano do SIG</button><button class="btn" type="button" data-act="toggleExport">Exportar para o PGR</button><button class="btn primary" type="button" data-act="nova">+ Nova AEP</button></div>
   </div>
   ${aviso}
   <div id="padraobox">${vPadraoBanner()}</div>
@@ -2350,6 +2350,9 @@ function dadosMeta(L){
   const atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
   const plan = Object.fromEntries(meses.map(m => [m, 0])), real = Object.fromEntries(meses.map(m => [m, 0]));
   L.forEach(a => { const p = mesPlan(a); if (p in plan) plan[p]++; const r = mesReal(a); if (r) real[r < ini ? ini : r > fim ? fim : r]++; });
+  /* Olhando o plano inteiro, a meta de cada mês é a do SIG e não muda: 39 em julho continua 39, mesmo que
+     uma AEP tenha sido trocada de mês ou cancelada. Com filtro de gerência vale a contagem da própria gerência. */
+  if (L.length === Object.keys(S.aeps).length) meses.forEach(m => { if (ALVO_MES[m]) plan[m] = ALVO_MES[m]; });
   const canc = Object.fromEntries(meses.map(m => [m, 0]));
   L.forEach(a => { if (!cancelada(a)) return; const p = mesPlan(a); if (p in canc) canc[p]++; });
   const livre = Object.fromEntries(meses.map(m => [m, Math.max(0, plan[m] - canc[m])]));
@@ -2494,9 +2497,9 @@ function dadosEvidencia(mes){
   const pend = ordenar(prev(m).filter(a => !cancelada(a) && D.conta[a.id] !== m));
   const pct = p ? Math.round(tr / p * 100) : 0, teams = String((S.planoTeams || {})[m] || "").trim();
   const hist = D.acum.map(x => ({ m: x.m, p: x.p, c: x.m <= m ? x.c : null }));
-  const acm = hist.filter(y => y.m <= m && (!ordem || y.m >= "2026-10")), pa = acm.reduce((t, y) => t + y.p, 0), ca = acm.reduce((t, y) => t + y.c, 0), ac = pa ? Math.round(ca / pa * 100) : 0;
+  const acm = hist.filter(y => y.m <= m), pa = acm.reduce((t, y) => t + y.p, 0), ca = acm.reduce((t, y) => t + y.c, 0), ac = pa ? Math.round(ca / pa * 100) : 0;
   const txtCanc = k ? ` ${k} AEP(s) do mês foram canceladas com justificativa e estão identificadas no anexo: ${canc.map(a => `${a.numero} (${(a.cancel?.motivo || "").toLowerCase()})`).join("; ")}.` : "";
-  const texto = `${mesLongo(m).replace(/^./, x => x.toUpperCase())}: ${k ? `tratadas ${tr} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%), sendo ${c} realizada(s) em campo e ${k} cancelada(s) com justificativa` : `concluídas ${c} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%)`}.${txtCanc}${ante ? ` Entre as realizadas, ${ante === 1 ? "1 estava prevista para mês posterior e foi antecipada" : `${ante} estavam previstas para meses posteriores e foram antecipadas`}, conforme a regra de contagem do plano.` : ""} Acumulado ${ordem ? "do plano do SIG" : "até o mês"}: ${ca} de ${pa} (${ac}%). Relação das AEPs no documento anexo.${teams ? ` Documentos das AEPs disponíveis no Teams: ${teams}.` : " Documentos das AEPs disponíveis no Teams."}`;
+  const texto = `${mesLongo(m).replace(/^./, x => x.toUpperCase())}: ${k ? `tratadas ${tr} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%), sendo ${c} realizada(s) em campo e ${k} cancelada(s) com justificativa` : `concluídas ${c} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%)`}.${txtCanc}${ante ? ` Entre as realizadas, ${ante === 1 ? "1 estava prevista para mês posterior e foi antecipada" : `${ante} estavam previstas para meses posteriores e foram antecipadas`}, conforme a regra de contagem do plano.` : ""} Acumulado do plano até o mês: ${ca} de ${pa} (${ac}%). Relação das AEPs no documento anexo.${teams ? ` Documentos das AEPs disponíveis no Teams: ${teams}.` : " Documentos das AEPs disponíveis no Teams."}`;
   return { D, m, lista, pend, ante, p, c, k, tr, pct, ordem, teams, texto, pa, ca, ac, hist };
 }
 function vEvidencia(){
@@ -2525,8 +2528,8 @@ async function gerarPDFEvidencia(){
   const btn = $("#btnEvPDF"); if (btn){ btn.disabled = true; btn.textContent = "Preparando…"; }
   try {
     const E = dadosEvidencia(S.evMes), logo = (typeof logoDataURL === "function" ? await logoDataURL() : "") || "", hoje = new Date().toLocaleDateString("pt-BR");
-    const nome = nomeArquivo(`Evidencia AEP - ${mesLongo(E.m)} - ${hoje.replace(/\//g, "-")}`);
-    const sitEv = a => cancelada(a) ? `Cancelada<div class="s">${esc(a.cancel?.motivo || "")}${a.cancel?.obs ? `: ${esc(a.cancel.obs)}` : ""}</div>`
+    const nome = nomeArquivo(`Acompanhamento da meta de AEP - ${mesLongo(E.m)} - ${hoje.replace(/\//g, "-")}`);
+    const sitEv = a => cancelada(a) ? `Cancelada<div class="s">justificativa no quadro abaixo</div>`
       : mesReal(a) ? `Realizada<div class="s">${esc(fmtData(dataReal(a)))}</div>` : esc(STATUS[a.status || "nao_iniciada"] || "");
     const linha = (a, i) => `<tr><td class="c">${i + 1}</td><td class="mono">${esc(a.numero)}</td><td>${esc((a.meta?.cargo || "").trim())}</td><td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? `<div class="s">${esc(a.meta.area)}</div>` : ""}</td><td class="c">${esc(mesRot(mesPlan(a)) || "—")}</td><td class="c">${sitEv(a)}</td></tr>`;
     const linhas = E.lista.map(linha).join(""), linhasPend = E.pend.map(linha).join("");
@@ -2534,21 +2537,41 @@ async function gerarPDFEvidencia(){
       .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #E8501E;padding-bottom:6px;margin-bottom:10px}
       .box{display:flex;gap:10px;margin:10px 0}.box div{flex:1;border:1px solid #ddd;border-radius:6px;padding:7px 9px}.box b{display:block;font-size:16pt}.box span{font-size:8.5pt;color:#555}
       table{border-collapse:collapse;width:100%;margin-top:6px}th,td{border:1px solid #d5d5d5;padding:4px 5px;text-align:left;vertical-align:top}th{background:#f1f1f1;font-size:8.5pt}td.c,th.c{text-align:center}.mono{font-family:monospace;white-space:nowrap}.s{font-size:7.5pt;color:#666}
-      .ass{margin-top:34px;display:flex;gap:40px}.ass div{flex:1;border-top:1px solid #444;padding-top:4px;font-size:9pt;text-align:center}tr{page-break-inside:avoid}`;
+      .ass{margin-top:34px;display:flex;gap:40px}.ass div{flex:1;border-top:1px solid #444;padding-top:4px;font-size:9pt;text-align:center}tr{page-break-inside:avoid}
+      table.mt{table-layout:fixed}table.mt th,table.mt td{text-align:center;font-size:7.5pt;padding:3px 2px}table.mt th:first-child,table.mt td:first-child{text-align:left;width:120px;font-size:8pt}table.mt td.b{font-weight:700}table.mt tr.sep td{border-top:2px solid #bbb}
+      table.just th,table.just td{text-align:left}table.just td.c{text-align:center;white-space:nowrap}h2{break-after:avoid;page-break-after:avoid}
+      .tiny{font-size:7.5pt;line-height:1.35}.muted{color:#666}`;
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${css}</style></head><body>
-      <div class="head"><div><h1>Evidência de execução: Análises Ergonômicas Preliminares</h1><p>${esc(S.config.empresa || "ArcelorMittal")}${S.config.unidade ? ` · ${esc(S.config.unidade)}` : " · Mina de Serra Azul"} · Plano PLA202609SA20-30 (SIG)${E.ordem ? ` · ação de ordem ${E.ordem}` : ""}</p><p><b>Mês de referência:</b> ${esc(mesLongo(E.m))} · emitido em ${hoje}</p></div>${logo ? `<img src="${logo}" alt="" style="height:30px">` : ""}</div>
-      <div class="box"><div><span>Previstas para o mês</span><b>${E.p}</b></div><div><span>Realizadas em campo</span><b>${E.c}</b></div>${E.k ? `<div><span>Canceladas com justificativa</span><b>${E.k}</b></div>` : ""}<div><span>Realizado</span><b>${E.pct}%</b></div><div><span>${E.ordem ? "Acumulado do plano do SIG" : "Acumulado até o mês"}</span><b>${E.ca} de ${E.pa}</b></div></div>
+      <div class="head"><div><h1>Acompanhamento da meta de AEP</h1><p>${esc(S.config.empresa || "ArcelorMittal")}${S.config.unidade ? ` · ${esc(S.config.unidade)}` : " · Mina de Serra Azul"} · Plano PLA202609SA20-30 (SIG)${E.ordem ? ` · ação de ordem ${E.ordem}` : ""}</p><p><b>Mês de referência:</b> ${esc(mesLongo(E.m))} · emitido em ${hoje} · evidência de execução do mês e situação do plano</p></div>${logo ? `<img src="${logo}" alt="" style="height:30px">` : ""}</div>
+      <div class="box"><div><span>Previstas para o mês</span><b>${E.p}</b></div><div><span>Realizadas em campo</span><b>${E.c}</b></div>${E.k ? `<div><span>Canceladas com justificativa</span><b>${E.k}</b></div>` : ""}<div><span>Realizado</span><b>${E.pct}%</b></div><div><span>Acumulado do plano até o mês</span><b>${E.ca} de ${E.pa}</b></div></div>
       <h2>Previstas x concluídas por mês</h2>${graficoEvidencia(E.hist, E.m)}<p class="s">Os meses seguintes mostram só o previsto no plano.</p>
+      <h2>Plano mês a mês</h2>${tabelaMesesHTML(E.D, E.m)}
       <h2>AEPs que atenderam a meta de ${esc(mesLongo(E.m))}</h2>
       <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhas}</tbody></table>
-      <p class="s" style="margin-top:6px">Regra de contagem do plano: cada AEP conta no mês em que foi realizada e o que passa da meta de um mês conta nos meses seguintes, nunca em mês anterior ao da realização. Por isso a relação pode conter AEPs previstas para outros meses, identificadas na coluna “Mês previsto”. A AEP cancelada conta no mês previsto dela, com a justificativa na coluna “Situação”.</p>
+      <p class="s" style="margin-top:6px">Regra de contagem do plano: cada AEP conta no mês em que foi realizada e o que passa da meta de um mês conta nos meses seguintes, nunca em mês anterior ao da realização. Por isso a relação pode conter AEPs previstas para outros meses, identificadas na coluna “Mês previsto”. A AEP cancelada conta no mês previsto dela e sua justificativa está no quadro ao fim deste documento.</p>
       ${linhasPend ? `<h2>Previstas para ${esc(mesLongo(E.m))} que serão contadas em outro mês</h2>
       <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhasPend}</tbody></table>` : ""}
+      ${justCanceladasHTML(Object.values(S.aeps), E.m)}
       <p class="s" style="margin-top:8px">Os documentos das AEPs ficam no Teams${E.teams ? ` (${esc(E.teams)})` : ""} e no sistema de AEP.</p>
       <div class="ass"><div>${esc(S.config.analista || "Responsável técnico")}<br><span class="s">${esc(S.config.registroAnalista || "")}</span></div><div>Gestor responsável pela ação</div></div></body></html>`;
     await imprimirHTML(html, nome);
   } catch(e){ toast("Não foi possível preparar o PDF."); }
   finally { const b = $("#btnEvPDF"); if (b){ b.disabled = false; b.textContent = "Baixar o PDF para anexar"; } }
+}
+/* Tabela mês a mês do plano, para o PDF do mês: planejadas, o que contou na meta e o acumulado. */
+function tabelaMesesHTML(D, mes){
+  const A = D.acum, cab = A.map(x => `<th${x.m === mes ? ' class="b"' : ""}>${esc(mesRot(x.m))}</th>`).join("");
+  const linha = (rot, f, cls = "") => `<tr class="${cls}"><td>${rot}</td>${A.map(x => `<td class="${x.m === mes ? "b" : ""}">${f(x)}</td>`).join("")}</tr>`;
+  const vazio = x => x.m > D.atual;
+  return `<table class="mt"><thead><tr><th>Mês</th>${cab}</tr></thead><tbody>
+    ${linha("Planejadas", x => x.p || "")}
+    ${linha("Contam na meta", x => vazio(x) && !x.c ? "" : x.c)}
+    ${D.cancel ? linha("Canceladas", x => x.k || "") : ""}
+    ${linha("Acumulado planejado", x => x.pa, "sep")}
+    ${linha("Acumulado na meta", x => vazio(x) ? "" : x.ca)}
+    ${linha("Atendimento acumulado", x => vazio(x) ? "" : (x.pa ? (x.ca / x.pa * 100).toFixed(1).replace(".", ",") + "%" : ""))}
+  </tbody></table>
+  <p class="s">Planejadas é a quantidade do plano PLA202609SA20-30 no SIG. Contam na meta inclui as realizadas em campo no mês, as antecipadas de meses posteriores e as canceladas com justificativa previstas para o mês.</p>`;
 }
 /* Justificativa das AEPs canceladas, para o PDF de acompanhamento da meta.
    A cancelada fecha o mês previsto dela, então o motivo de cada uma precisa estar escrito no mesmo documento. */
@@ -2570,31 +2593,6 @@ function justCanceladasHTML(L, mes){
   return `<h2>Justificativa das ${C.length} AEP(s) cancelada(s) de ${esc(mesLongo(mes))}</h2>
     <table class="just"><thead><tr><th>AEP</th><th>Cargo</th><th>Setor e área</th><th>Mês previsto</th><th>Motivo do cancelamento</th><th>Cancelada em</th></tr></thead><tbody>${linhas}</tbody></table>
     <p class="tiny muted" style="margin-top:6px">A AEP cancelada permanece no plano e fecha o mês previsto dela, somada às realizadas em campo, porque em todos os casos acima não há análise a executar: o cargo deixou de existir na unidade, está sem efetivo, teve a atividade terceirizada, ou a análise já está contemplada em outra AEP indicada na justificativa. Nenhum cancelamento decorre de indisponibilidade de profissional ou de área, situação tratada como replanejamento de mês, com registro próprio.</p>${outrasTxt}`;
-}
-async function gerarPDFMeta(){
-  const btn = $("#btnPDFmeta"); if (btn){ btn.disabled = true; btn.textContent = "Preparando…"; }
-  try {
-    const L = aepsFiltradas(), D = dadosMeta(L), mesTxt = mesLongo(D.atual), ger = rotuloFiltro();
-    const logo = (typeof logoDataURL === "function" ? await logoDataURL() : "") || "";
-    const nome = nomeArquivo(`Acompanhamento da meta de AEP - ${mesTxt} - ${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}`);
-    const css = `@page{size:A4 landscape;margin:12mm}body{font:10pt/1.4 Arial,sans-serif;color:#222}h1{font-size:16pt;margin:0}p{margin:2px 0 8px}
-      .cards{display:flex;gap:10px;margin:10px 0}.card{flex:1;border:1px solid #ddd;border-radius:6px;padding:8px 10px}.card b.big{font-size:20pt;display:block}.card span{font-size:8.5pt;color:#555}
-      .gmeta .gp{fill:#c9c9c9}.gmeta .gr{fill:#E8501E}.gmeta .gra{fill:#F4A27F}.gmeta .gk{fill:#8a8a8a}.gmeta .gcur{fill:#FDEEE8}.gmeta .gaxis{stroke:#999}.gmeta .gv{font-size:10px;font-weight:700;fill:#333}.gmeta .gl{font-size:10px;fill:#666}.gmeta .gl.gb{font-weight:700;fill:#222}
-      .glegend{display:flex;gap:16px;font-size:9pt;margin:4px 0}.glegend i{display:inline-block;width:10px;height:10px;margin-right:5px}.glegend i.gp{background:#c9c9c9}.glegend i.gr{background:#E8501E}.glegend i.gra{background:#F4A27F}.glegend i.gk{background:#8a8a8a}.tiny{font-size:8pt}.muted{color:#666}
-      table{border-collapse:collapse;width:100%;font-size:8.5pt}th,td{border:1px solid #ddd;padding:3px 5px;text-align:right}td:first-child,th:first-child{text-align:left}th.cur{color:#E8501E}.neg{color:#b42318}
-      .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #E8501E;padding-bottom:6px;margin-bottom:8px}.tablewrap{overflow:visible}svg{max-width:100%;height:auto}
-      h2{font-size:11pt;margin:14px 0 4px;break-after:avoid;page-break-after:avoid}table.just th,table.just td{text-align:left}table.just td.c{text-align:center;white-space:nowrap}table.just tr{break-inside:avoid;page-break-inside:avoid}`;
-    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${css}</style></head><body>
-      <div class="head"><div><h1>Acompanhamento da meta de AEP</h1><p>Plano PLA202609SA20-30 (SIG) · ${esc(ger)} · posição em ${new Date().toLocaleDateString("pt-BR")}</p></div>${logo ? `<img src="${logo}" alt="" style="height:30px">` : ""}</div>
-      <div class="cards"><div class="card"><span>Meta de ${esc(mesTxt)}</span><b class="big">${D.at.c} de ${D.at.p}</b><span>${D.at.c >= D.at.p ? "meta do mês atingida" : `faltam ${D.at.p - D.at.c}`}</span></div>
-        <div class="card"><span>Atendimento acumulado até ${esc(mesTxt)}</span><b class="big">${pctTxt(D.indice)}</b><span>${D.at.ca} de ${D.at.pa} planejadas</span></div>
-        <div class="card"><span>Adiantadas para os próximos meses</span><b class="big">${D.garantidas}</b><span>realizadas além da meta, já contam nos meses seguintes</span></div>
-        <div class="card"><span>Para fechar o plano</span><b class="big">${D.faltam}</b><span>AEPs a realizar</span></div></div>
-      ${graficoMeta(D)}
-      ${justCanceladasHTML(L, D.atual)}</body></html>`;
-    await imprimirHTML(html, nome);
-  } catch(e){ toast("Não foi possível preparar o PDF."); }
-  finally { const b = $("#btnPDFmeta"); if (b){ b.disabled = false; b.textContent = "PDF: acompanhamento da meta"; } }
 }
 /* Lista do painel: previstas, concluídas, em andamento, em revisão, atrasadas ou todas */
 /* Recorte do plano. "Previstas" saiu da lista porque virou o filtro de Mês: Todas + novembro/2026 é a mesma coisa.
@@ -5310,7 +5308,6 @@ document.addEventListener("click", async e => {
     case "orgDel": S.confirm = "orgDel-" + d.id; render(); break;
     case "orgDelSim": excluirPessoaOrg(d.id); break;
     case "usarResp": mudarMelhoria(d.key, "resp", d.nome); atualizarMelhorias(); break;
-    case "pdfMeta": gerarPDFMeta(); break;
     case "repAbrir": S.repAberto = !S.repAberto; if (!S.repAberto){ S.repSai = {}; S.repEntra = {}; } render();
       if (S.repAberto) { const r = $("#reppainel"); if (r) r.scrollIntoView({ behavior: "smooth", block: "nearest" }); } break;
     case "repFechar": S.repAberto = false; S.repSai = {}; S.repEntra = {}; render(); break;
