@@ -821,7 +821,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.02";
+const VERSAO = "2026.12.02c";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1140,7 +1140,7 @@ function colEncaminha(a){
 }
 function aepsPlano(){
   return Object.values(S.aeps).map(completar).sort((x, y) => idNum(x) - idNum(y))
-    .filter(a => S.melEsc === "todas" || fechadaAEP(a))
+    .filter(ativa).filter(a => S.melEsc === "todas" || fechadaAEP(a))
     .filter(a => passaSetor(a));
 }
 const PL_SIT = {
@@ -1942,7 +1942,7 @@ function vPgrAntAEP(a){
 function dadosPgrAnt(){
   const out = []; let alerta = 0;
   let depois = 0, aepsDepois = 0;
-  Object.values(S.aeps).sort((p, q) => idNum(p) - idNum(q)).forEach(a => { const L = pgrAntDaAEP(a).filter(x => x.st === "pendente"); if (!L.length) return;
+  Object.values(S.aeps).filter(ativa).sort((p, q) => idNum(p) - idNum(q)).forEach(a => { const L = pgrAntDaAEP(a).filter(x => x.st === "pendente"); if (!L.length) return;
     if ((a.status || "nao_iniciada") === "nao_iniciada"){ depois += L.length; aepsDepois++; return; }
     out.push({ a, L }); alerta += L.length; });
   return { aeps: out, alerta, depois, aepsDepois };
@@ -2412,12 +2412,12 @@ function vResumoPlano(){
 }
 function painelCorpo(){
   const L = aepsFiltradas(), tot = L.length, c = st => L.filter(a => (a.status||"nao_iniciada") === st).length;
-  const concl = c("concluida"), and = c("andamento"), nao = c("nao_iniciada"), rev = c("revisao");
+  const concl = c("concluida"), and = c("andamento"), nao = c("nao_iniciada"), rev = c("revisao"), canc = c("cancelada");
   const D = dadosMeta(L), mesTxt = mesLongo(D.atual);
   const pm = D.at.p ? Math.min(1, D.at.c / D.at.p) : 0;
   const stChip = a => { const st = a.status || "nao_iniciada"; return `<span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>`; };
   return `
-  <div class="stats" style="margin-top:0"><div class="stat"><b>${tot}</b><span>AEPs ${temFiltroSetor() ? "no filtro de gerência" : "cadastradas"}</span></div><div class="stat"><b>${concl + rev}</b><span>Realizadas${rev ? ` <span class="faint">(${rev} em revisão)</span>` : ""}</span></div><div class="stat"><b>${and}</b><span>Em andamento</span></div><div class="stat"><b>${nao}</b><span>Não iniciadas</span></div></div>
+  <div class="stats" style="margin-top:0"><div class="stat"><b>${tot}</b><span>AEPs ${temFiltroSetor() ? "no filtro de gerência" : "cadastradas"}</span></div><div class="stat"><b>${concl + rev}</b><span>Realizadas${rev ? ` <span class="faint">(${rev} em revisão)</span>` : ""}</span></div><div class="stat"><b>${and}</b><span>Em andamento</span></div><div class="stat"><b>${nao}</b><span>Não iniciadas</span></div>${canc ? `<div class="stat"><b>${canc}</b><span>Canceladas</span></div>` : ""}</div>
   ${vResumoAvisos()}
   <div class="grid g4 metacards">
     <div class="panel"><div class="panel-b"><span class="eyebrow">Meta de ${esc(mesTxt)}</span><p class="mbig"><b>${D.at.c}</b> de ${D.at.p}</p>
@@ -2853,7 +2853,7 @@ const SIT_INV = { falta: ["Falta classificar", ""], incompleta: ["Incompleta", "
 const chipCat = cat => cat ? `<span class="catchip ${CAT_CLS[cat]}">${esc(cat.replace("Risco ", ""))}</span>` : `<span class="tiny faint">—</span>`;
 function linhasInventario(){
   const out = [];
-  Object.values(S.aeps).filter(a => S.invEsc === "todas" || a.status === "concluida" || a.status === "revisao")
+  Object.values(S.aeps).filter(ativa).filter(a => S.invEsc === "todas" || a.status === "concluida" || a.status === "revisao")
     .filter(a => passaSetor(a))
     .sort((x, y) => idNum(x) - idNum(y))
     .forEach(a => (a.perigos || []).filter(h => h.idRisco && TAXMAP[h.codigo]).forEach(h => { const c = (a.classif || {})[h.idRisco] || {};
@@ -3417,7 +3417,7 @@ function respAEP(a){
 const iniciais = n => String(n || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join("") || "?";
 const orgContato = p => [p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : "", p.telefone ? `<a href="tel:${esc(String(p.telefone).replace(/[^0-9+]/g, ""))}">${esc(p.telefone)}</a>` : ""].filter(Boolean).join(" · ");
 function orgCard(p){
-  const nA = Object.values(S.aeps).filter(a => { const r = respAEP(a); return [r.sup, r.ga, r.ger, r.dir].some(x => x && x.id === p.id); }).length;
+  const nA = Object.values(S.aeps).filter(ativa).filter(a => { const r = respAEP(a); return [r.sup, r.ga, r.ger, r.dir].some(x => x && x.id === p.id); }).length;
   return `<button type="button" class="orgcard${S.orgSel === p.id ? " sel" : ""} n-${esc(p.nivel)}" data-act="orgSel" data-id="${esc(p.id)}">
     <span class="orgtx"><b>${esc(p.nome || "(sem nome)")}</b><span class="small">${esc(p.cargo || NIVEL_ROT[p.nivel] || "")}</span>
     <span class="tiny faint">${esc(NIVEL_ROT[p.nivel] || "")}${(p.setores || []).length ? ` · ${(p.setores || []).length} setor(es)` : ""}${nA ? ` · ${nA} AEP(s)` : ""}</span></span></button>`;
@@ -3479,7 +3479,7 @@ const orgAchou = p => { const b = orgBusca(); return !!b && (norm(p.nome).includ
 const orgEquipe = id => { let n = 0; const anda = x => orgFilhos(x).forEach(y => { n++; anda(y.id); }); anda(id); return n; };
 const orgRecolhido = id => !!(S.orgFold || {})[id];
 function orgNo(p){
-  const nA = Object.values(S.aeps).filter(a => { const r = respAEP(a); return [r.sup, r.ga, r.ger, r.dir].some(x => x && x.id === p.id); }).length;
+  const nA = Object.values(S.aeps).filter(ativa).filter(a => { const r = respAEP(a); return [r.sup, r.ga, r.ger, r.dir].some(x => x && x.id === p.id); }).length;
   const dir = orgFilhos(p.id).length, eq = dir ? orgEquipe(p.id) : 0, rec = orgRecolhido(p.id);
   return `<button type="button" class="onode n-${esc(p.nivel)}${S.orgSel === p.id ? " sel" : ""}${orgAchou(p) ? " achou" : ""}" data-act="orgSel" data-id="${esc(p.id)}" title="${esc([NIVEL_ROT[p.nivel], (p.setores || []).length ? (p.setores || []).join(", ") : "", nA ? nA + " AEP(s)" : ""].filter(Boolean).join(" · "))}">
     <b>${esc(p.nome || "(sem nome)")}</b><span>${esc(p.cargo || NIVEL_ROT[p.nivel] || "")}</span>${nA || eq ? `<span class="onum">${[eq ? `${eq} na equipe` : "", nA ? `${nA} AEP(s)` : ""].filter(Boolean).join(" · ")}</span>` : ""}
@@ -4484,8 +4484,8 @@ const recEspecifica = x => x && !REC_PADRAO.has(norm(x)) && !/^Corrigir a condi�
 const maiusc = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 const setorNome = a => (a.meta?.setor || "").trim() || "Sem setor";
 const gerencias = () => Array.from(new Set(Object.values(S.aeps).map(setorNome))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-const ST_COR = { concluida: "var(--g-c1)", revisao: "var(--g-c2)", andamento: "var(--g-c3)", nao_iniciada: "var(--g-track)" };
-const ST_ORD = ["concluida", "revisao", "andamento", "nao_iniciada"];
+const ST_COR = { concluida: "var(--g-c1)", revisao: "var(--g-c2)", andamento: "var(--g-c3)", cancelada: "var(--g-ink3)", nao_iniciada: "var(--g-track)" };
+const ST_ORD = ["concluida", "revisao", "cancelada", "andamento", "nao_iniciada"];
 const listaSetores = s => Array.isArray(s) ? s : (s ? [s] : []);
 const tituloGer = s => { const l = listaSetores(s); return !l.length ? "Todas as gerências" : l.length === 1 ? l[0] : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`; };
 /* Medidas típicas de um item crítico do checklist: vêm da coluna "Medidas de Controle Padrão" da TAXONOMIA dos perigos ligados ao item */
@@ -4497,10 +4497,10 @@ function medidasDoItem(n){
 function dadosGerencia(setor){
   const sl = listaSetores(setor);
   const todas = Object.values(S.aeps).filter(a => !sl.length || sl.includes(setorNome(a))).map(completar).sort((a, b) => idNum(a) - idNum(b));
-  const st = { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0 }; todas.forEach(a => st[a.status || "nao_iniciada"]++);
+  const st = { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0, cancelada: 0 }; todas.forEach(a => st[a.status || "nao_iniciada"]++);
   const val = todas.filter(a => a.status === "concluida" || a.status === "revisao");
   const itens = {}, hz = {}, cat = {}, recs = {}, aet = [], areas = {};
-  todas.forEach(a => { const k = (a.meta?.area || "").trim() || "Sem área"; const r = areas[k] = areas[k] || { nome: k, st: { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0 }, tot: 0, ck: 0, hz: 0, cargosCk: 0 }; r.tot++; r.st[a.status || "nao_iniciada"]++; });
+  todas.forEach(a => { const k = (a.meta?.area || "").trim() || "Sem área"; const r = areas[k] = areas[k] || { nome: k, st: { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0, cancelada: 0 }, tot: 0, ck: 0, hz: 0, cargosCk: 0 }; r.tot++; r.st[a.status || "nao_iniciada"]++; });
   val.forEach(a => {
     const sims = ckCriticos(a), ar = areas[(a.meta?.area || "").trim() || "Sem área"];
     ar.ck += sims.length; ar.hz += (a.perigos||[]).length; if (sims.length) ar.cargosCk++;
@@ -4521,11 +4521,13 @@ function dadosGerencia(setor){
     cargosCk: new Set(Object.values(itens).flatMap(l => l.map(x => x.a.id))).size };
 }
 function gerHTML(setor, opt = {}){
-  const D = dadosGerencia(setor), tot = D.todas.length, nVal = D.val.length, pct = tot ? Math.round(nVal / tot * 100) : 0;
+  const D = dadosGerencia(setor), tot = D.todas.length, nVal = D.val.length;
+  /* AEP tratada = realizada em campo ou cancelada com justificativa. As duas fecham a linha do plano. */
+  const nTrat = nVal + D.st.cancelada, pct = tot ? Math.round(nTrat / tot * 100) : 0;
   const totHz = D.val.reduce((s, a) => s + (a.perigos||[]).length, 0);
-  const rot = { concluida: "Concluídas", revisao: "Em revisão", andamento: "Em andamento", nao_iniciada: "Não iniciadas" };
+  const rot = { concluida: "Concluídas", revisao: "Em revisão", andamento: "Em andamento", cancelada: "Canceladas", nao_iniciada: "Não iniciadas" };
   const pctTxt = v => tot ? `${Math.round(v / tot * 100)}%` : "0%";
-  const ring = (() => { const r = 34, c = 2 * Math.PI * r, f = tot ? nVal / tot : 0;
+  const ring = (() => { const r = 34, c = 2 * Math.PI * r, f = tot ? nTrat / tot : 0;
     return `<svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label="${pct}% das AEPs realizadas"><circle cx="44" cy="44" r="${r}" fill="none" stroke="var(--g-track)" stroke-width="10"/>${f ? `<circle cx="44" cy="44" r="${r}" fill="none" stroke="var(--g-c1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)" style="-webkit-print-color-adjust:exact;print-color-adjust:exact"/>` : ""}<text x="44" y="50" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">${pct}%</text></svg>`; })();
   const barras = (l, max, vazio) => l.length ? `<div class="g-bars">${l.map(([r, v, tit]) => `<div class="g-bar" title="${esc(tit||"")}"><span class="t">${r}</span><span class="tr"><i style="width:${max && v ? Math.max(4, v / max * 100) : 0}%"></i><b>${v}</b></span></div>`).join("")}</div>` : `<p class="g-vazio">${vazio}</p>`;
   const passos = [];
@@ -4539,13 +4541,13 @@ function gerHTML(setor, opt = {}){
       ${x.obs.length ? `<div><div class="g-lbl">O que foi visto</div>${x.obs.map(o => `<p class="g-quote">${esc(curto(o, 150, true))}</p>`).join("")}</div>` : ""}
       <div><div class="g-lbl">Onde</div><div class="g-chips">${x.l.slice(0, 5).map(y => `<span class="g-chip">${esc(y.a.meta?.cargo||y.a.numero)}</span>`).join("")}${x.l.length > 5 ? `<span class="g-chip">+${x.l.length - 5}</span>` : ""}</div></div>
       <div><div class="g-lbl">O que a gerência pode fazer</div><p class="g-quote">Corrigir a condição pelo Plano de Ação das AEPs desses cargos.</p>${medidasDoItem(x.n).length ? `<ul class="g-todo">${medidasDoItem(x.n).map(m => `<li>${esc(maiusc(m))}</li>`).join("")}</ul>` : ""}</div></div>`;
-  const mini = r => `<div class="g-mini"><span class="s">${ST_ORD.map(k => r.st[k] ? `<i style="width:${r.st[k] / r.tot * 100}%;background:${ST_COR[k]}"></i>` : "").join("")}</span><b>${Math.round((r.st.concluida + r.st.revisao) / r.tot * 100)}%</b></div>`;
-  const pend = D.todas.filter(a => !(a.status === "concluida" || a.status === "revisao"));
+  const mini = r => `<div class="g-mini"><span class="s">${ST_ORD.map(k => r.st[k] ? `<i style="width:${r.st[k] / r.tot * 100}%;background:${ST_COR[k]}"></i>` : "").join("")}</span><b>${Math.round((r.st.concluida + r.st.revisao + r.st.cancelada) / r.tot * 100)}%</b></div>`;
+  const pend = D.todas.filter(a => !(a.status === "concluida" || a.status === "revisao") && !cancelada(a));
   const ultima = D.val.map(a => a.concluidoEm ? new Date(a.concluidoEm) : null).filter(Boolean).sort((x, y) => y - x)[0];
   return `<div class="ger">
   ${opt.print ? `<div class="g-hero">${opt.logo ? `<img src="${opt.logo}" alt="ArcelorMittal">` : ""}<div><div class="k">Painel de ergonomia</div><h1>${esc(tituloGer(setor))}</h1><p>${esc(S.config?.unidade || "Mina de Serra Azul")} · Avaliações Ergonômicas Preliminares (NR-17)</p></div><div class="dt">Atualizado em<b>${new Date().toLocaleDateString("pt-BR")}</b></div></div>` : ""}
   <div class="g-grid g-kpis">
-    <div class="g-card g-kpi"><div class="g-ring">${ring}<div><div class="lb">AEPs realizadas</div><div class="vl">${nVal}<span style="font-size:16px;color:var(--g-ink3);font-weight:600"> de ${tot}</span></div><div class="sb">${D.st.concluida} concluída(s)${D.st.revisao ? `, ${D.st.revisao} em revisão` : ""}</div></div></div></div>
+    <div class="g-card g-kpi"><div class="g-ring">${ring}<div><div class="lb">AEPs ${D.st.cancelada ? "tratadas" : "realizadas"}</div><div class="vl">${nTrat}<span style="font-size:16px;color:var(--g-ink3);font-weight:600"> de ${tot}</span></div><div class="sb">${D.st.concluida} concluída(s)${D.st.revisao ? `, ${D.st.revisao} em revisão` : ""}${D.st.cancelada ? `, ${D.st.cancelada} cancelada(s) com justificativa` : ""}</div></div></div></div>
     <div class="g-card g-kpi"><div class="lb">Em andamento</div><div class="vl">${D.st.andamento}</div><div class="sb">${pctTxt(D.st.andamento)} das AEPs</div></div>
     <div class="g-card g-kpi"><div class="lb">Não iniciadas</div><div class="vl">${D.st.nao_iniciada}</div><div class="sb">${pctTxt(D.st.nao_iniciada)} das AEPs</div></div>
     <div class="g-card g-kpi"><div class="lb">Perigos levantados</div><div class="vl">${totHz}</div><div class="sb">${D.hz.length} tipo(s) diferente(s)</div></div>
@@ -4665,11 +4667,12 @@ const GX_CSS = `
 @media print{.gx{font-size:12px}.gx-box{padding:10px 14px}.gx-box h2{margin-bottom:8px;font-size:14px}.gx-row{gap:10px;margin-bottom:10px}.gx-top{margin-bottom:10px;padding-bottom:8px}.gx-top h1{font-size:22px}.gx-prog svg.ring{width:96px;height:96px}.gx-prog .big{font-size:34px}.gx-stack{margin-top:10px}.gx-tiles{gap:10px}.gx-tile{padding:10px 14px}.gx-tile b{font-size:24px}.gx-tile .ic{width:38px;height:38px}.gx-list{gap:7px}.gx-list li{grid-template-columns:30px minmax(0,1fr) auto}.gx-list .ic{width:30px;height:30px}.gx-step{padding:9px 12px}.gx-foot{font-size:10px}}
 `;
 function gerExecHTML(setor, opt = {}){
-  const D = dadosGerencia(setor), tot = D.todas.length, nVal = D.val.length, pct = tot ? Math.round(nVal / tot * 100) : 0;
+  const D = dadosGerencia(setor), tot = D.todas.length, nVal = D.val.length;
+  const nTrat = nVal + D.st.cancelada, pct = tot ? Math.round(nTrat / tot * 100) : 0;
   const totHz = D.val.reduce((s, a) => s + (a.perigos||[]).length, 0), faltam = D.st.andamento + D.st.nao_iniciada;
-  const ring = (() => { const r = 54, c = 2 * Math.PI * r, f = tot ? nVal / tot : 0;
+  const ring = (() => { const r = 54, c = 2 * Math.PI * r, f = tot ? nTrat / tot : 0;
     return `<svg class="ring" width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="${pct}% dos cargos avaliados"><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--x-track)" stroke-width="14"/>${f ? `<circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--x-o1)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 66 66)" style="-webkit-print-color-adjust:exact;print-color-adjust:exact"/>` : ""}<text x="66" y="74" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor">${pct}%</text></svg>`; })();
-  const ROT = { concluida: "Concluídas", revisao: "Em revisão", andamento: "Em andamento", nao_iniciada: "Não iniciadas" }, COR = { concluida: "var(--x-o1)", revisao: "var(--x-o2)", andamento: "var(--x-o3)", nao_iniciada: "var(--x-track)" };
+  const ROT = { concluida: "Concluídas", revisao: "Em revisão", andamento: "Em andamento", cancelada: "Canceladas", nao_iniciada: "Não iniciadas" }, COR = { concluida: "var(--x-o1)", revisao: "var(--x-o2)", andamento: "var(--x-o3)", cancelada: "var(--x-ink3)", nao_iniciada: "var(--x-track)" };
   const tile = (i, v, t, hot) => `<div class="gx-tile${hot ? " hot" : ""}"><span class="ic">${ico(i)}</span><div><b>${v}</b><span>${t}</span></div></div>`;
   const top = D.acoes, maxA = top.length ? top[0].l.length : 0;
   const hz = D.hz.slice(0, 5), maxH = hz.length ? hz[0][1] : 0;
@@ -4685,7 +4688,7 @@ function gerExecHTML(setor, opt = {}){
   <div class="gx-top"><div><h1>${esc(tituloGer(setor))}</h1><p>Ergonomia NR-17 na ${esc(S.config?.unidade || "Mina de Serra Azul")}, atualizado em ${new Date().toLocaleDateString("pt-BR")}</p></div>${opt.logo ? `<img src="${opt.logo}" alt="ArcelorMittal">` : ""}</div>
   <div class="gx-row gx-r1">
     <div class="gx-box"><h2>${ico("check")}Avaliações da área</h2>
-      <div class="gx-prog">${ring}<div><div class="big">${nVal} <small>de ${tot}</small></div><div class="cap">AEPs realizadas</div><div class="cap" style="font-size:12px;opacity:.8">${D.st.concluida} concluída(s)${D.st.revisao ? ` e ${D.st.revisao} em revisão` : ""}</div></div></div>
+      <div class="gx-prog">${ring}<div><div class="big">${nTrat} <small>de ${tot}</small></div><div class="cap">AEPs ${D.st.cancelada ? "tratadas" : "realizadas"}</div><div class="cap" style="font-size:12px;opacity:.8">${D.st.concluida} concluída(s)${D.st.revisao ? `, ${D.st.revisao} em revisão` : ""}${D.st.cancelada ? `, ${D.st.cancelada} cancelada(s) com justificativa` : ""}</div></div></div>
       <div class="gx-stack" role="img" aria-label="${ST_ORD.map(k => `${ROT[k]}: ${D.st[k]}`).join(", ")}">${ST_ORD.filter(k => D.st[k]).map(k => `<i style="width:${D.st[k] / Math.max(1, tot) * 100}%;background:${COR[k]}"></i>`).join("")}</div>
       <div class="gx-leg">${ST_ORD.filter(k => D.st[k] || k !== "revisao").map(k => `<span><i style="background:${COR[k]}${k === "nao_iniciada" ? ";outline:1px solid var(--x-rule)" : ""}"></i>${ROT[k]} ${D.st[k]}</span>`).join("")}</div></div>
     <div class="gx-tiles">
