@@ -821,7 +821,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.11.30b";
+const VERSAO = "2026.12.02";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1993,11 +1993,11 @@ function listaFiltrada(){
 /* Coluna "Plano": mês previsto e, quando já realizada, quando foi feita e em que mês conta na meta */
 function colPlano(a){
   const prev = mesPlan(a), real = dataRealizada(a), D = HOME_META || dadosMeta(aepsFiltradas()), conta = real ? D.conta[a.id] : "";
-  const adiant = conta && mesReal(a) && conta > mesReal(a);
+  const adiant = conta && mesReal(a) && mesReal(a) < conta;
   if (cancelada(a)) return `<span class="faint">cancelada${mesPlan(a) ? `, fecha ${esc(mesRot(mesPlan(a)))}` : ""}</span><div class="tiny faint">${esc(a.cancel?.motivo || "")}${a.cancel?.obs ? ` · ${esc(a.cancel.obs)}` : ""}</div>`;
   const rem = (S.planoRem || []).filter(r => r.n === String(a.numero || "").trim()).slice(-1)[0];
   return `${prev ? `previsto ${esc(mesRot(prev))}` : `<span class="faint">sem mês</span>`}${rem && !real ? `<div class="tiny faint" title="${esc(rem.motivo || "")}">replanejada${rem.de ? ` de ${esc(mesRot(rem.de))}` : ""}</div>` : ""}
-    ${real ? `<div class="tiny faint">feita em ${esc(fmtData(real))}${conta ? ` · conta em ${esc(mesRot(conta))}${adiant ? " (adiantada)" : ""}` : ""}</div>${S.fPlano === "concluidas" ? `<div style="margin-top:4px">${vContaMeta(a, D)}</div>` : ""}` : ""}`;
+    ${real && adiant ? `<div class="tiny faint">feita antes, em ${esc(mesRot(mesReal(a)))}</div>` : ""}`;
 }
 let HOME_META = null;
 function linhasHome(lista){
@@ -2335,16 +2335,10 @@ const aepsFiltradas = () => Object.values(S.aeps).filter(a => passaSetor(a));
 /* Contabilização na meta do SIG: cada AEP realizada conta no primeiro mês, a partir do mês em que foi realizada
    (data da avaliação em campo), que ainda tem vaga na meta. O que passa da meta do mês vira adiantamento e conta nos meses seguintes.
    Nunca conta num mês anterior ao da realização. O mês pode ser escolhido à mão em config/plano.conta, com a mesma regra. */
-const mesContaManual = a => (S.planoConta || {})[String(a.numero || "").trim()] || "";
 const dataReal = a => dataRealizada(a);
-function alocarMeta(L, meses, plan){
-  const ini = meses[0], fim = meses[meses.length - 1], usado = Object.fromEntries(meses.map(m => [m, 0])), conta = {};
-  const R = L.filter(a => mesReal(a)).map(a => { const r = mesReal(a); return { a, r: r < ini ? ini : r > fim ? fim : r }; })
-    .sort((x, y) => x.r.localeCompare(y.r) || dataReal(x.a).localeCompare(dataReal(y.a)) || idNum(x.a) - idNum(y.a));
-  R.forEach(x => { const m = mesContaManual(x.a); if (m && m >= x.r && m in usado){ conta[x.a.id] = m; usado[m]++; } });
-  R.forEach(x => { if (conta[x.a.id]) return; const m = meses.find(k => k >= x.r && usado[k] < (plan[k] || 0)) || x.r; conta[x.a.id] = m; usado[m]++; });
-  return { conta, real: Object.fromEntries(R.map(x => [x.a.id, x.r])) };
-}
+/* Cada AEP conta no mês em que foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois.
+   Quem muda o mês de uma AEP é a troca registrada no Replanejar mês, e ela sempre é uma por outra,
+   para a quantidade de cada mês continuar igual à do plano do SIG. */
 function dadosMeta(L){
   const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], hoje = hojeISO().slice(0,7);
   const atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
@@ -2355,16 +2349,17 @@ function dadosMeta(L){
   if (L.length === Object.keys(S.aeps).length) meses.forEach(m => { if (ALVO_MES[m]) plan[m] = ALVO_MES[m]; });
   const canc = Object.fromEntries(meses.map(m => [m, 0]));
   L.forEach(a => { if (!cancelada(a)) return; const p = mesPlan(a); if (p in canc) canc[p]++; });
-  const livre = Object.fromEntries(meses.map(m => [m, Math.max(0, plan[m] - canc[m])]));
-  const AL = alocarMeta(L, meses, livre), cont = Object.fromEntries(meses.map(m => [m, 0])), vinda = Object.fromEntries(meses.map(m => [m, 0]));
-  Object.entries(AL.conta).forEach(([id, m]) => { cont[m]++; if (m > atual) vinda[m]++; });
+  const cont = Object.fromEntries(meses.map(m => [m, 0])), vinda = Object.fromEntries(meses.map(m => [m, 0])), conta = {};
+  L.forEach(a => { const r = mesReal(a); if (!r) return;
+    let m = mesPlan(a) || r; m = m < ini ? ini : m > fim ? fim : m;   /* AEP sem mês no plano conta no mês da avaliação */
+    conta[a.id] = m; cont[m]++; if (r < m) vinda[m]++; });
   meses.forEach(m => { cont[m] += canc[m]; });
   let pa = 0, ra = 0, ca = 0, ka = 0; const acum = meses.map(m => { pa += plan[m]; ra += real[m]; ca += cont[m]; ka += canc[m]; return { m, p: plan[m], r: real[m], c: cont[m], v: vinda[m], k: canc[m], pa, ra, ca, ka }; });
   const at = acum.find(x => x.m === atual) || { p: 0, r: 0, c: 0, v: 0, k: 0, pa: 0, ra: 0, ca: 0, ka: 0 };
   const feitas = L.filter(a => mesReal(a)).length, cancel = L.filter(cancelada).length;
   const faltam = Math.max(0, L.length - feitas - cancel), mesesRest = meses.filter(m => m >= atual).length;
-  const garantidas = Object.values(AL.conta).filter(m => m > atual).length;
-  return { meses, atual, hoje, acum, at, feitas, faltam, cancel, canc, conta: AL.conta, garantidas,
+  const garantidas = Object.values(conta).filter(m => m > atual).length;
+  return { meses, atual, hoje, acum, at, feitas, faltam, cancel, canc, conta, garantidas,
     indice: at.pa ? at.ca / at.pa : null,
     necessario: mesesRest ? faltam / mesesRest : null,
     doMes: L.filter(a => mesPlan(a) === atual).sort((x, y) => (mesReal(x) ? 1 : 0) - (mesReal(y) ? 1 : 0) || idNum(x) - idNum(y)),
@@ -2381,33 +2376,33 @@ function graficoMeta(D){
     const pl = x.p ? `<rect x="${x0}" y="${y(x.p)}" width="${bw}" height="${alt(x.p)}" rx="3" class="gp"><title>${mesLongo(x.m)}: planejadas ${x.p}</title></rect><text x="${x0 + bw/2}" y="${y(x.p) - 5}" text-anchor="middle" class="gv">${x.p}</text>` : "";
     const ct = x.c ? `${prop ? `<rect x="${x1}" y="${y(prop)}" width="${bw}" height="${alt(prop)}" rx="3" class="gr"><title>${mesLongo(x.m)}: ${prop} realizada(s)</title></rect>` : ""}
       ${x.k ? `<rect x="${x1}" y="${y(prop + x.k)}" width="${bw}" height="${alt(x.k)}" rx="3" class="gk"><title>${mesLongo(x.m)}: ${x.k} cancelada(s) com justificativa</title></rect>` : ""}
-      ${x.v ? `<rect x="${x1}" y="${y(x.c)}" width="${bw}" height="${alt(x.v)}" rx="3" class="gra"><title>${mesLongo(x.m)}: ${x.v} adiantada(s), já garantida(s)</title></rect>` : ""}
+      ${x.v ? `<rect x="${x1}" y="${y(x.c)}" width="${bw}" height="${alt(x.v)}" rx="3" class="gra"><title>${mesLongo(x.m)}: ${x.v} feita(s) antes do mês previsto</title></rect>` : ""}
       <text x="${x1 + bw/2}" y="${y(x.c) - 5}" text-anchor="middle" class="gv">${x.c}</text>` : "";
     return `${cur ? `<rect x="${40 + i*slot + 2}" y="${top - 18}" width="${slot - 4}" height="${h + 52}" rx="6" class="gcur"/>` : ""}${pl}${ct}
       <text x="${40 + i*slot + slot/2}" y="${top + h + 18}" text-anchor="middle" class="gl${cur ? " gb" : ""}">${mesRot(x.m)}</text>`; }).join("");
-  return `<div class="glegend"><span><i class="gp"></i>Planejadas</span><span><i class="gr"></i>Realizadas</span><span><i class="gra"></i>Adiantadas (já garantem meses seguintes)</span><span><i class="gk"></i>Canceladas com justificativa</span><span class="tiny muted">Destaque: mês atual</span></div>
+  return `<div class="glegend"><span><i class="gp"></i>Planejadas</span><span><i class="gr"></i>Realizadas</span><span><i class="gra"></i>Feitas antes do mês previsto</span><span><i class="gk"></i>Canceladas com justificativa</span><span class="tiny muted">Destaque: mês atual</span></div>
   <div class="tablewrap"><svg class="gmeta" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AEPs planejadas e contabilizadas na meta por mês">
     <line x1="34" x2="${W - 6}" y1="${top + h}" y2="${top + h}" class="gaxis"/>${barras}</svg></div>
   <div class="tablewrap"><table class="list mtab"><thead><tr><th>Mês</th>${D.acum.map(x => `<th class="num${x.m === D.atual ? " cur" : ""}">${mesRot(x.m)}</th>`).join("")}</tr></thead><tbody>
     <tr><td>Planejadas</td>${D.acum.map(x => `<td class="num">${x.p}</td>`).join("")}</tr>
     <tr><td><b>Contam na meta</b></td>${D.acum.map(x => `<td class="num${x.m <= D.atual && x.c < x.p ? " neg" : ""}"><b>${x.m > D.atual && !x.c ? "" : x.c}</b></td>`).join("")}</tr>
     ${D.cancel ? `<tr><td>Canceladas <span class="tiny faint">(incluídas na linha acima)</span></td>${D.acum.map(x => `<td class="num">${x.k || ""}</td>`).join("")}</tr>` : ""}
-    <tr><td>Acumulado planejado</td>${D.acum.map(x => `<td class="num">${x.pa}</td>`).join("")}</tr>
-    <tr><td>Acumulado na meta</td>${D.acum.map(x => `<td class="num">${x.m > D.atual ? "" : x.ca}</td>`).join("")}</tr>
-    <tr><td>Atendimento acumulado</td>${D.acum.map(x => `<td class="num${x.m <= D.atual && x.pa && x.ca < x.pa ? " neg" : ""}">${x.m > D.atual || !x.pa ? "" : pctTxt(x.ca / x.pa)}</td>`).join("")}</tr>
+    <tr><td>Planejadas somando os meses</td>${D.acum.map(x => `<td class="num">${x.pa}</td>`).join("")}</tr>
+    <tr><td>Atendidas somando os meses</td>${D.acum.map(x => `<td class="num">${x.m > D.atual ? "" : x.ca}</td>`).join("")}</tr>
+    <tr><td>Atendido até o mês</td>${D.acum.map(x => `<td class="num${x.m <= D.atual && x.pa && x.ca < x.pa ? " neg" : ""}">${x.m > D.atual || !x.pa ? "" : pctTxt(x.ca / x.pa)}</td>`).join("")}</tr>
   </tbody></table></div>`;
 }
 
 /* Quantas AEPs foram canceladas e de que meses do plano elas saíram: é o que muda no SIG. */
 /* Os dois avisos do plano em etiquetas, fora da linha dos números: canceladas e meses fora do número do SIG. */
 function vResumoAvisos(){
-  const C = Object.values(S.aeps).filter(cancelada), f = foraDoAlvo();
-  if (!C.length && !f.length) return "";
+  const C = Object.values(S.aeps).filter(cancelada);
+  if (!C.length) return "";
   const por = {}; C.forEach(a => { const m = mesPlan(a) || "sem mês"; por[m] = (por[m] || 0) + 1; });
   const det = Object.keys(por).sort().map(m => `${m === "sem mês" ? "sem mês" : mesRot(m)}: ${por[m]}`).join(", ");
   return `<div class="rchips">
     ${C.length ? `<span class="rchip" title="${esc(det)}">${C.length} cancelada(s) com justificativa · fecham o mês previsto</span>` : ""}
-    ${f.length ? `<span class="rchip warn" title="${esc(f.map(rotDrift).join(", "))}">${f.length} mês(es) fora do número do SIG<button class="btn small" type="button" data-act="repAbrir">Equilibrar</button></span>` : ""}</div>`;
+</div>`;
 }
 function vResumoPlano(){
   const D = dadosMeta(aepsFiltradas()), L = aepsFiltradas();
@@ -2427,7 +2422,7 @@ function painelCorpo(){
   <div class="grid g4 metacards">
     <div class="panel"><div class="panel-b"><span class="eyebrow">Meta de ${esc(mesTxt)}</span><p class="mbig"><b>${D.at.c}</b> de ${D.at.p}</p>
       <div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="${D.at.p}" aria-valuenow="${D.at.c}"><div style="width:${(pm*100).toFixed(0)}%"></div></div>
-      <span class="tiny muted">${D.at.k ? `${D.at.c - D.at.k} realizada(s) + ${D.at.k} cancelada(s) com justificativa. ` : ""}${D.at.c >= D.at.p ? "Meta do mês atingida." : `Faltam ${D.at.p - D.at.c} para a meta do mês.`}${D.garantidas ? ` <b class="pos">+${D.garantidas} adiantada(s)</b> já contam para os próximos meses.` : ""}</span></div></div>
+      <span class="tiny muted">${D.at.k ? `${D.at.c - D.at.k} realizada(s) + ${D.at.k} cancelada(s) com justificativa. ` : ""}${D.at.c >= D.at.p ? "Meta do mês atingida." : `Faltam ${D.at.p - D.at.c} para a meta do mês.`}${D.garantidas ? ` <b class="pos">${D.garantidas === 1 ? "1 AEP de mês seguinte" : `${D.garantidas} AEPs de meses seguintes`}</b> já ${D.garantidas === 1 ? "está feita" : "estão feitas"}.` : ""}</span></div></div>
     <div class="panel"><div class="panel-b"><span class="eyebrow">Atendimento acumulado</span><p class="mbig"><b class="${D.indice != null && D.indice < 1 ? "neg" : "pos"}">${pctTxt(D.indice)}</b></p>
       <span class="tiny muted">${D.at.ca} na meta de ${D.at.pa} planejadas até ${esc(mesTxt)}</span></div></div>
     <div class="panel"><div class="panel-b"><span class="eyebrow">Atrasadas</span><p class="mbig"><b class="${D.atrasadas.length ? "neg" : "pos"}">${D.atrasadas.length}</b></p>
@@ -2435,7 +2430,7 @@ function painelCorpo(){
     <div class="panel"><div class="panel-b"><span class="eyebrow">Para fechar o plano</span><p class="mbig"><b>${D.faltam}</b> AEPs</p>
       <span class="tiny muted">${D.necessario != null ? `média de ${D.necessario.toFixed(1).replace(".", ",")} por mês até ${esc(mesRot(D.meses[D.meses.length-1]))}` : ""}${D.cancel ? ` · ${D.cancel} cancelada(s) já resolvida(s)` : ""}</span></div></div>
   </div>
-  <div class="panel" style="margin:16px 0"><div class="panel-h"><b>Planejadas x contam na meta, por mês</b><span class="tiny muted">plano PLA202609SA20-30 · realizada = data da avaliação em campo · o que passa da meta de um mês conta nos meses seguintes · a cancelada com justificativa fecha o mês previsto dela</span></div><div class="panel-b">${graficoMeta(D)}</div></div>
+  <div class="panel" style="margin:16px 0"><div class="panel-h"><b>Planejadas x contam na meta, por mês</b><span class="tiny muted">plano PLA202609SA20-30 · cada AEP conta no mês em que foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois · a cancelada com justificativa também fecha o mês previsto dela</span></div><div class="panel-b">${graficoMeta(D)}</div></div>
   ${vRiscosPainel(L.filter(ativa))}`;
 }
 /* Riscos e plano de ação no painel: classificação no Inventário, categorias, plano e envio ao PGR */
@@ -2492,14 +2487,14 @@ function dadosEvidencia(mes){
   const canc = prev(m).filter(cancelada), k = X.k, tr = X.c, c = tr - k, p = X.p;
   const ordenar = l => l.sort((x, y) => idNum(x) - idNum(y));
   const contam = ordenar(L.filter(a => D.conta[a.id] === m));
-  const ante = contam.filter(a => mesPlan(a) !== m).length;
+  const ante = contam.filter(a => mesReal(a) && mesReal(a) < m).length;
   const lista = [...contam, ...ordenar(canc)];
-  const pend = ordenar(prev(m).filter(a => !cancelada(a) && D.conta[a.id] !== m));
+  const pend = ordenar(prev(m).filter(a => !cancelada(a) && !mesReal(a)));
   const pct = p ? Math.round(tr / p * 100) : 0, teams = String((S.planoTeams || {})[m] || "").trim();
   const hist = D.acum.map(x => ({ m: x.m, p: x.p, c: x.m <= m ? x.c : null }));
   const acm = hist.filter(y => y.m <= m), pa = acm.reduce((t, y) => t + y.p, 0), ca = acm.reduce((t, y) => t + y.c, 0), ac = pa ? Math.round(ca / pa * 100) : 0;
   const txtCanc = k ? ` ${k} AEP(s) do mês foram canceladas com justificativa e estão identificadas no anexo: ${canc.map(a => `${a.numero} (${(a.cancel?.motivo || "").toLowerCase()})`).join("; ")}.` : "";
-  const texto = `${mesLongo(m).replace(/^./, x => x.toUpperCase())}: ${k ? `tratadas ${tr} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%), sendo ${c} realizada(s) em campo e ${k} cancelada(s) com justificativa` : `concluídas ${c} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%)`}.${txtCanc}${ante ? ` Entre as realizadas, ${ante === 1 ? "1 estava prevista para mês posterior e foi antecipada" : `${ante} estavam previstas para meses posteriores e foram antecipadas`}, conforme a regra de contagem do plano.` : ""} Acumulado do plano até o mês: ${ca} de ${pa} (${ac}%). Relação das AEPs no documento anexo.${teams ? ` Documentos das AEPs disponíveis no Teams: ${teams}.` : " Documentos das AEPs disponíveis no Teams."}`;
+  const texto = `${mesLongo(m).replace(/^./, x => x.toUpperCase())}: ${k ? `tratadas ${tr} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%), sendo ${c} realizada(s) em campo e ${k} cancelada(s) com justificativa` : `concluídas ${c} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%)`}.${txtCanc}${ante ? ` Entre as realizadas, ${ante === 1 ? "1 foi avaliada em campo antes do mês previsto" : `${ante} foram avaliadas em campo antes do mês previsto`}.` : ""} Acumulado do plano até o mês: ${ca} de ${pa} (${ac}%). Relação das AEPs no documento anexo.${teams ? ` Documentos das AEPs disponíveis no Teams: ${teams}.` : " Documentos das AEPs disponíveis no Teams."}`;
   return { D, m, lista, pend, ante, p, c, k, tr, pct, ordem, teams, texto, pa, ca, ac, hist };
 }
 function vEvidencia(){
@@ -2548,8 +2543,8 @@ async function gerarPDFEvidencia(){
       <h2>Plano mês a mês</h2>${tabelaMesesHTML(E.D, E.m)}
       <h2>AEPs que atenderam a meta de ${esc(mesLongo(E.m))}</h2>
       <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhas}</tbody></table>
-      <p class="s" style="margin-top:6px">Regra de contagem do plano: cada AEP conta no mês em que foi realizada e o que passa da meta de um mês conta nos meses seguintes, nunca em mês anterior ao da realização. Por isso a relação pode conter AEPs previstas para outros meses, identificadas na coluna “Mês previsto”. A AEP cancelada conta no mês previsto dela e sua justificativa está no quadro ao fim deste documento.</p>
-      ${linhasPend ? `<h2>Previstas para ${esc(mesLongo(E.m))} que serão contadas em outro mês</h2>
+      <p class="s" style="margin-top:6px">Regra de contagem do plano: cada AEP conta no mês para o qual foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois. A troca de mês entre duas AEPs fica registrada no sistema e mantém a quantidade de cada mês igual à do plano do SIG. A AEP cancelada conta no mês previsto dela e sua justificativa está no quadro ao fim deste documento.</p>
+      ${linhasPend ? `<h2>Previstas para ${esc(mesLongo(E.m))} ainda não realizadas</h2>
       <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhasPend}</tbody></table>` : ""}
       ${justCanceladasHTML(Object.values(S.aeps), E.m)}
       <p class="s" style="margin-top:8px">Os documentos das AEPs ficam no Teams${E.teams ? ` (${esc(E.teams)})` : ""} e no sistema de AEP.</p>
@@ -2567,11 +2562,11 @@ function tabelaMesesHTML(D, mes){
     ${linha("Planejadas", x => x.p || "")}
     ${linha("Contam na meta", x => vazio(x) && !x.c ? "" : x.c)}
     ${D.cancel ? linha("Canceladas", x => x.k || "") : ""}
-    ${linha("Acumulado planejado", x => x.pa, "sep")}
-    ${linha("Acumulado na meta", x => vazio(x) ? "" : x.ca)}
-    ${linha("Atendimento acumulado", x => vazio(x) ? "" : (x.pa ? (x.ca / x.pa * 100).toFixed(1).replace(".", ",") + "%" : ""))}
+    ${linha("Planejadas somando os meses", x => x.pa, "sep")}
+    ${linha("Atendidas somando os meses", x => vazio(x) ? "" : x.ca)}
+    ${linha("Atendido até o mês", x => vazio(x) ? "" : (x.pa ? (x.ca / x.pa * 100).toFixed(1).replace(".", ",") + "%" : ""))}
   </tbody></table>
-  <p class="s">Planejadas é a quantidade do plano PLA202609SA20-30 no SIG. Contam na meta inclui as realizadas em campo no mês, as antecipadas de meses posteriores e as canceladas com justificativa previstas para o mês.</p>`;
+  <p class="s">Cada AEP conta no mês para o qual foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois. <b>Planejadas</b>: a quantidade que o plano PLA202609SA20-30 do SIG pede no mês. <b>Contam na meta</b>: o que atendeu o mês, somando as AEPs previstas para ele que foram realizadas em campo e as canceladas com justificativa. <b>Planejadas somando os meses</b> e <b>Atendidas somando os meses</b>: as duas linhas acima somadas desde o começo do plano até cada mês. <b>Atendido até o mês</b>: a segunda soma dividida pela primeira.</p>`;
 }
 /* Justificativa das AEPs canceladas, para o PDF de acompanhamento da meta.
    A cancelada fecha o mês previsto dela, então o motivo de cada uma precisa estar escrito no mesmo documento. */
@@ -2640,11 +2635,6 @@ function vRecorte(){
         ${D.meses.map(m => `<label><input type="checkbox" data-pmesck="${m}" ${mes.includes(m) ? "checked" : ""}><span>${esc(mesLongo(m))}${m === D.atual ? " (mês atual)" : ""}</span><b>${L.filter(a => mesPlan(a) === m).length}</b></label>`).join("")}
         <span class="tiny muted" style="padding:4px 8px 2px">Marque um ou mais meses: a lista soma os meses marcados. Em “Feitas que contam no mês”, o mês é o da meta.</span></div></details>`}</div>`;
 }
-function vContaMeta(a, D){
-  const r0 = mesReal(a), r = r0 < D.meses[0] ? D.meses[0] : r0, man = mesContaManual(a), m = D.conta[a.id];
-  return `<select data-pconta="${esc(String(a.numero || "").trim())}" aria-label="Mês da meta em que esta AEP conta" style="width:auto;font-size:12.5px;padding:4px 6px">
-    <option value="">Automático${!man ? ` (${esc(mesRot(m))})` : ""}</option>${D.meses.filter(k => k >= r).map(k => `<option value="${k}" ${man === k ? "selected" : ""}>${esc(mesRot(k))}</option>`).join("")}</select>${m > D.atual ? `<div class="tiny" style="color:var(--ok-ink)">adiantada (feita em ${esc(mesRot(r))})</div>` : ""}`;
-}
 const atualizarRep = () => { const b = $("#repbox"); if (b) b.innerHTML = vRepPainel(); };
 const atualizarListaPainel = () => { if (S.view !== "home") return render(); const r = $("#recortebox"); if (!r) return render();
   r.innerHTML = vRecorte(); const b = document.querySelector('[data-act="limparFiltros"]'); if (b) b.disabled = !filtroLigado(); atualizarHome(); };
@@ -2661,13 +2651,13 @@ const REP_MOTIVOS = ["Profissional de férias", "Profissional afastado", "Profis
    Esse número não muda: trocar uma AEP de mês exige trazer outra no lugar, senão o mês sai do alvo. */
 const ALVO_MES = (() => { const o = {}; Object.values(PLANO_PADRAO).forEach(m => { if (m) o[m] = (o[m] || 0) + 1; }); return o; })();
 const previstasDe = m => Object.values(S.aeps).filter(a => mesPlan(a) === m).length;
-const driftMes = () => [...new Set([...Object.keys(ALVO_MES), ...Object.values(S.aeps).map(mesPlan).filter(Boolean)])].sort()
-  .map(m => { const alvo = ALVO_MES[m] || 0, agora = previstasDe(m); return { m, alvo, agora, d: agora - alvo }; });
-const foraDoAlvo = () => driftMes().filter(x => x.d);
-const rotDrift = x => `${mesRot(x.m)} ${x.d > 0 ? "+" : ""}${x.d}`;
 const repAlvo = () => S.repMes || dadosMeta(aepsFiltradas()).atual;
-/* por padrão a AEP adiada vai para o mês seguinte, nunca para um mês que já passou */
-const repDestino = (m, meses) => { const L = meses.filter(x => x !== m); return (S.repDest && L.includes(S.repDest)) ? S.repDest : (L.find(x => x > m) || L[L.length - 1] || ""); };
+/* Mês encerrado não recebe AEP. Trazer uma AEP para um mês que já fechou cria atraso no mesmo instante:
+   o mês já foi medido e entregue, e a AEP nasce vencida. Só o mês atual em diante pode receber. */
+const mesAtualPlano = () => dadosMeta(Object.values(S.aeps)).atual;
+const mesFechado = m => m < mesAtualPlano();
+const repDestinos = (m, meses) => meses.filter(x => x !== m && !mesFechado(x));
+const repDestino = (m, meses) => { const L = repDestinos(m, meses); return (S.repDest && L.includes(S.repDest)) ? S.repDest : (L.find(x => x > m) || L[0] || ""); };
 const repLista = m => Object.values(S.aeps).filter(a => !mesReal(a) && !cancelada(a) && mesPlan(a) === m).sort((x, y) => idNum(x) - idNum(y));
 const repCandidatas = (m, dest) => { const t = norm(S.repBusca || "");
   return Object.values(S.aeps).filter(a => !mesReal(a) && !cancelada(a) && mesPlan(a) === dest && mesPlan(a) !== m)
@@ -2700,20 +2690,17 @@ function vRepPainel(){
   const linha = (a, tipo, marcado) => `<tr><td style="width:28px"><input type="checkbox" data-rep${tipo}="${esc(a.id)}" ${marcado ? "checked" : ""} aria-label="Escolher ${esc(a.numero)}"></td>
     <td class="mono small">${esc(a.numero)}</td><td class="small">${esc(a.meta?.cargo || "")}<div class="tiny faint">${esc((a.meta?.setor || "").trim())}</div></td>
     <td class="small">${esc(mesPlan(a) ? mesRot(mesPlan(a)) : "sem mês")}</td><td class="small">${esc(STATUS[a.status || "nao_iniciada"])}</td></tr>`;
-  const dest = repDestino(m, meses), cand = repCandidatas(m, dest), fora = foraDoAlvo();
+  const dest = repDestino(m, meses), cand = repCandidatas(m, dest);
   const alvoM = ALVO_MES[m] || 0, alvoD = ALVO_MES[dest] || 0;
   const hojeD = previstasDe(dest), depoisD = hojeD + nSai - nEntra;
   return `<div class="panel" id="reppainel" style="margin-bottom:16px;border-color:var(--accent)">
     <div class="panel-h" style="flex-wrap:wrap;gap:8px"><b>Replanejar o mês</b>
       <select data-repmes="1" aria-label="Mês" style="width:auto">${meses.map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${esc(mesLongo(x))}${x === D.atual ? " (mês atual)" : ""}</option>`).join("")}</select>
       <span class="small">trocar com</span>
-      <select data-repdest="1" aria-label="Mês de troca" style="width:auto">${meses.filter(x => x !== m).map(x => `<option value="${x}" ${x === dest ? "selected" : ""}>${esc(mesLongo(x))}</option>`).join("")}</select>
+      <select data-repdest="1" aria-label="Mês de troca" style="width:auto">${repDestinos(m, meses).map(x => `<option value="${x}" ${x === dest ? "selected" : ""}>${esc(mesLongo(x))}</option>`).join("")}</select>
       <span class="sep" style="flex:1"></span><button class="btn small ghost" type="button" data-act="repFechar">Fechar</button></div>
     <div class="panel-b stack">
       <p class="small" style="margin:0">Quando o profissional não está disponível, adie a AEP dele e traga outra do mês de troca para o lugar. Saiu uma, entra uma: assim os dois meses continuam com a quantidade do plano do SIG e fica registrado o motivo.</p>
-      <div class="note ${fora.length ? "warn" : "ok"}" style="margin:0">${fora.length
-        ? `<b>${fora.length} mês(es) fora do número do plano do SIG:</b> ${esc(fora.map(rotDrift).join(" · "))}. Tire do mês que está com sinal de mais e leve para o que está com sinal de menos, até zerar os dois.`
-        : `<b>O plano bate com o SIG.</b> Todos os meses estão com a quantidade original do plano.`}</div>
       <div class="repcols">
         <div><b class="small">1. Adiar deste mês</b>
           <p class="tiny muted" style="margin:2px 0 6px">${repLista(m).length ? "Marque quem não vai dar para fazer." : "Nenhuma AEP em aberto neste mês."}</p>
@@ -2723,15 +2710,15 @@ function vRepPainel(){
           ${(S.repMotivo || REP_MOTIVOS[0]) === "Outro" ? `<label class="f"><span>Qual motivo</span><input type="text" data-repmot2="1" value="${esc(S.repMotivo2 || "")}" placeholder="Escreva o motivo"></label>` : ""}` : ""}
         </div>
         <div><b class="small">2. Trazer de ${esc(mesRot(dest))} para ${esc(mesRot(m))}</b>
-          <p class="tiny muted" style="margin:2px 0 6px">${cand.length ? `Marque ${nSai ? `${nSai} AEP(s)` : "as AEPs"} de ${esc(mesRot(dest))} para entrar no lugar.` : `Nenhuma AEP em aberto em ${esc(mesRot(dest))}.`}</p>
-          <input type="search" data-repbusca="1" value="${esc(S.repBusca || "")}" placeholder="Buscar cargo, setor ou ID" style="margin-bottom:6px">
+          <p class="tiny muted" style="margin:2px 0 6px">${mesFechado(m) ? `${esc(mesLongo(m))} já encerrou e não recebe AEP nova: ela nasceria atrasada. Aqui dá só para tirar deste mês.` : cand.length ? `Marque ${nSai ? `${nSai} AEP(s)` : "as AEPs"} de ${esc(mesRot(dest))} para entrar no lugar.` : `Nenhuma AEP em aberto em ${esc(mesRot(dest))}.`}</p>
+          ${mesFechado(m) ? "" : `<input type="search" data-repbusca="1" value="${esc(S.repBusca || "")}" placeholder="Buscar cargo, setor ou ID" style="margin-bottom:6px">
           <div class="tablewrap" style="max-height:230px;overflow:auto"><table class="list"><tbody>${cand.slice(0, 60).map(a => linha(a, "entra", entra[a.id])).join("")}</tbody></table></div>
-          ${cand.length > 60 ? `<p class="tiny muted" style="margin:4px 0 0">Mostrando 60 de ${cand.length}. Use a busca.</p>` : ""}
+          ${cand.length > 60 ? `<p class="tiny muted" style="margin:4px 0 0">Mostrando 60 de ${cand.length}. Use a busca.</p>` : ""}`}
         </div>
       </div>
       <div class="row between" style="flex-wrap:wrap;gap:8px;border-top:1px solid var(--rule);padding-top:10px">
-        <p class="small" style="margin:0">${esc(mesRot(m))} fica com <b class="${depois === alvoM ? "pos" : "neg"}">${depois}</b> de ${alvoM} · ${esc(mesRot(dest))} fica com <b class="${depoisD === alvoD ? "pos" : "neg"}">${depoisD}</b> de ${alvoD}${depois === alvoM && depoisD === alvoD ? " · os dois meses no número do SIG" : ` · ${nSai === nEntra ? "um dos meses já estava fora do número" : `saem ${nSai} e entram ${nEntra}: desequilibra os dois meses`}`}.</p>
-        <button class="btn ${depois === alvoM && depoisD === alvoD ? "primary" : "danger"}" type="button" data-act="repAplicar" ${nSai + nEntra ? "" : "disabled"}>${depois === alvoM && depoisD === alvoD ? "Aplicar a troca" : "Aplicar mesmo com mês fora do número"}</button></div>
+        <p class="small" style="margin:0">${esc(mesRot(m))} fica com <b>${depois}</b> AEP(s) e ${esc(mesRot(dest))} com <b>${depoisD}</b>${nSai === nEntra ? "" : ` · saem ${nSai} e entram ${nEntra}`}. <span class="faint">A meta de cada mês no SIG não muda: ${alvoM} em ${esc(mesRot(m))} e ${alvoD} em ${esc(mesRot(dest))}.</span></p>
+        <button class="btn primary" type="button" data-act="repAplicar" ${nSai + nEntra ? "" : "disabled"}>Aplicar a troca</button></div>
       ${(S.planoRem || []).length ? `<details><summary class="small">Replanejamentos já feitos (${(S.planoRem || []).length})</summary>
         <div class="tablewrap" style="max-height:200px;overflow:auto;margin-top:8px"><table class="list"><thead><tr><th>AEP</th><th>De</th><th>Para</th><th>Motivo</th><th>Quando</th></tr></thead><tbody>
         ${(S.planoRem || []).slice().reverse().slice(0, 50).map(r => `<tr><td class="mono small">${esc(r.n)}</td><td class="small">${esc(r.de ? mesRot(r.de) : "sem mês")}</td><td class="small">${esc(r.para ? mesRot(r.para) : "sem mês")}</td><td class="small">${esc(r.motivo || "")}</td><td class="small">${esc(fmtData(String(r.em || "").slice(0, 10)))}</td></tr>`).join("")}
@@ -2739,6 +2726,8 @@ function vRepPainel(){
     </div></div>`;
 }
 async function repAplicar(){
+  { const mAlvo = repAlvo(), nE = Object.keys(S.repEntra || {}).length;
+    if (nE && mesFechado(mAlvo)){ toast(`${mesLongo(mAlvo)} já encerrou: não dá para trazer AEP para um mês fechado.`); return; } }
   const m = repAlvo(), D = dadosMeta(aepsFiltradas()), dest = repDestino(m, D.meses);
   const mot = (S.repMotivo || REP_MOTIVOS[0]) === "Outro" ? (String(S.repMotivo2 || "").trim() || "Outro") : (S.repMotivo || REP_MOTIVOS[0]);
   const agora = new Date().toISOString(), reg = [];
@@ -5143,10 +5132,6 @@ function campo(e, isChange){
   if (el.dataset.evmes){ if (!isChange) return; S.evMes = el.value; const e = $("#evbox"); if (e) e.innerHTML = vEvidencia(); return; }
   if (el.dataset.evteams !== undefined){ const k = el.dataset.evteams; S.planoTeams = { ...(S.planoTeams || {}), [k]: el.value }; S.planoDirty = true; clearTimeout(S.planoTimer); S.planoTimer = setTimeout(salvarPlano, 700);
     if (!isChange){ const t = $("#evtexto"); if (t) t.value = dadosEvidencia(S.evMes).texto; } return; }
-  if (el.dataset.pconta !== undefined){ if (!isChange) return;
-    const k = el.dataset.pconta; S.planoConta = { ...(S.planoConta || {}) }; if (el.value) S.planoConta[k] = el.value; else delete S.planoConta[k];
-    S.planoDirty = true; setSaveState("Alterações não salvas"); clearTimeout(S.planoTimer); S.planoTimer = setTimeout(salvarPlano, 500);
-    const pc = $("#painelcorpo"); if (pc) pc.innerHTML = painelCorpo(); toast(el.value ? `Conta na meta de ${mesLongo(el.value)}.` : "Mês da meta automático."); return; }
   if (el.dataset.plano !== undefined){ if (!isChange) return;
     const k = el.dataset.plano; S.plano = { ...S.plano }; if (el.value && el.value !== PLANO_PADRAO[k]) S.plano[k] = el.value; else if (el.value === PLANO_PADRAO[k]) delete S.plano[k]; else S.plano[k] = "";
     S.planoDirty = true; setSaveState("Alterações não salvas"); clearTimeout(S.planoTimer); S.planoTimer = setTimeout(salvarPlano, 500); toast(el.value ? `Planejada para ${mesLongo(el.value)}.` : "AEP sem mês planejado."); return; }
