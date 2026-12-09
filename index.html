@@ -207,6 +207,10 @@ label.row > input[type=checkbox] + span{flex:1 1 0;min-width:0}
 .stat b{display:block;font-family:var(--f-cond);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat span{font-size:12px;color:var(--ink-3)}
 .tablewrap{overflow-x:auto}
+.chip.fora{background:var(--surface-2);color:var(--ink-2);border:1px dashed var(--ink-3)}
+.fmbox{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;background:var(--surface-2)}
+.fmbox .fmchk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.fmbox textarea{width:100%}
 .valbox{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--rule);border-radius:8px;padding:9px 11px;background:var(--surface-2)}
 .valbox p{margin:3px 0 0}.valbox .btn{white-space:nowrap}
 @media (max-width:720px){.valbox{flex-direction:column;align-items:stretch}}
@@ -835,7 +839,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.08";
+const VERSAO = "2026.12.09";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1045,6 +1049,16 @@ const AJ_OT06_ORIG = [["4", "DDS com participação dos operadores nas orientaç
 const AJ_FONTE = { "AEP 267|R04": "Sacarias de explosivos levantadas, abaixadas e posicionadas em diferentes alturas e condições de terreno.",
   "AEP 269|R04": "Sacarias de explosivos levantadas, abaixadas e posicionadas em diferentes alturas e condições de terreno.",
   "AEP 283|R02": "Correção constante da rota dos veículos no software de despacho devido a erro de polígonos.", "AEP 178|R02": "" };
+/* 07/12/2026: inclusão de cargos no PCMSO (EG 1600184), encaminhada por e-mail depois da aprovação do plano no SIG.
+   As duas AEPs entram no fim do plano e ficam fora da meta, com a justificativa registrada em cada uma. */
+const INCLUSAO_071226 = {
+  em: "2026-12-07", mes: "2027-07", setor: "Planejamento Geotécnico", area: "Serviços Técnicos", eg: "1600184",
+  motivo: "Cargo incluído no PCMSO em 07/12/2026 (EG 1600184), depois da aprovação do plano PLA202609SA20-30 no SIG. A inclusão foi encaminhada por e-mail pela área responsável, com a descrição de atividades do cargo. A avaliação foi programada para o último mês do plano e não altera a quantidade planejada nem a atendida de nenhum mês.",
+  cargos: [
+    { cargo: "Auxiliar de Topografia", sumaria: "Atuar na operação de peças e aparelhagens de topografia em campo, bem como preparar as áreas e materiais necessários às atividades de medir, locar malhas e outros para proporcionar condições nas áreas para levantar análise topográfica para as operações da empresa." },
+    { cargo: "Topógrafo", sumaria: "Executar as atividades de topografia para atender aos diversos setores da unidade, bem como manipular e checar, com o auxílio de programa computacional específico, os dados coletados em campo, bem como executar marcações e análises topográficas na superfície para desenvolver as atividades mineiras, pesquisas geológicas e de exploração de minério." }
+  ]
+};
 async function aplicarAjustes(){
   if (!S.carregado || !S.ajLidos || !S.db || S.ajRodando) return; S.ajRodando = true;
   const feitos = { ...(S.ajustes || {}) }, agora = new Date().toISOString(), docs = new Set(), cls = new Set();
@@ -1074,6 +1088,23 @@ async function aplicarAjustes(){
     a.perigos = a.perigos.filter(x => x.id !== h0.id); a.classif = { ...(S.aeps[a.id].classif || {}) }; delete a.classif.R02;
     if (sb){ a.copsoq = a.copsoq || {}; a.copsoq.dominios = a.copsoq.dominios || {}; const dd = a.copsoq.dominios[sb.dom] = { ...(a.copsoq.dominios[sb.dom] || {}) }; dd.dec = { ...(dd.dec || {}), [sid]: "nao" }; }
     revisao(a); S.aeps[a.id] = a; docs.add(a.id); });
+  passo("inclusao-pcmso-071226", () => {
+    const I = INCLUSAO_071226;
+    const existe = c => Object.values(S.aeps).some(a => norm(a.meta?.cargo || "") === norm(c) && norm(a.meta?.setor || "") === norm(I.setor));
+    let criou = 0;
+    I.cargos.forEach(c => { if (existe(c.cargo)) return;
+      const a = novaAEP();
+      a.status = "nao_iniciada"; a.criadoEm = agora;
+      a.meta.cargo = c.cargo; a.meta.setor = I.setor; a.meta.area = I.area; a.meta.eg = I.eg;
+      a.meta.setorCopsoq = setorPeloDepara(I.setor, I.area) || "";
+      a.trabalho.sumaria = c.sumaria;
+      a.foraMeta = { motivo: I.motivo, em: I.em };
+      S.aeps[a.id] = a; docs.add(a.id);
+      S.plano = { ...S.plano, [a.numero]: I.mes }; S.planoDirty = true;
+      criou++; });
+    if (!criou) return;
+    setTimeout(salvarPlano, 0);
+  });
   let falhou = 0;
   for (const id of docs){ try { await gravarAEPLote(id, S.aeps[id]); } catch(_){ falhou++; } cls.delete(id); }
   if (falhou){ S.ajRodando = false; toast("Um ajuste automático não foi gravado. Recarregue a página para ele rodar de novo."); return; }
@@ -1255,7 +1286,8 @@ function vMelhorias(){
   const l = listaMelhorias();
   const op = (k, v, t) => `<option value="${v}" ${S[k] === v ? "selected" : ""}>${t}</option>`;
   const foco = S.melFoco ? itensPlanoDe(aepsPlano()).find(m => m.key === S.melFoco || m.base === S.melFoco) : null;
-  return `<div class="pagehead"><div><h1>Plano de ação</h1><p>Ações dos riscos (P1 e P2), recomendações e melhorias das AEPs.</p></div></div>
+  return `<div class="pagehead"><div><h1>Plano de ação</h1><p>Ações dos riscos (P1 e P2), recomendações e melhorias das AEPs.</p></div>
+    <div class="row"><button class="btn" type="button" data-act="validar" title="Imprime a folha FRM-ERG-01 sem vínculo com uma ação, para preencher à mão">Folha de validação em branco</button></div></div>
   <div class="panel"><div class="panel-b">
     ${foco ? `<div class="note" style="margin-bottom:12px">Mostrando só as ações do perigo <b>${esc(foco.h?.idRisco || "")}</b> da <b>${esc(foco.a.numero)}</b> (${esc(foco.a.meta?.cargo || "")}). <button class="btn small" type="button" data-act="planoTodos">Ver o plano inteiro</button></div>` : ""}
     <div class="melfilt">
@@ -2026,7 +2058,7 @@ function linhasHome(lista){
     return `<tr class="click" data-open="${esc(a.id)}" tabindex="0">
       <td data-selcell style="width:34px;padding:0"><label style="display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer"><input type="checkbox" data-sel="${esc(a.id)}" ${S.sel.has(a.id) ? "checked" : ""} aria-label="Selecionar ${esc(a.numero)}"></label></td>
       <td class="mono"><a href="#aep=${encodeURIComponent(a.id)}" data-open="${esc(a.id)}" style="color:inherit;text-decoration:none" title="Botão direito: abrir em nova aba">${esc(a.numero)}</a></td>
-      <td><b>${esc(a.meta?.cargo || "Sem cargo")}</b><div class="tiny faint">${esc((a.meta?.setor||"").trim())}${a.meta?.area ? " · " + esc(a.meta.area) : ""}</div></td>
+      <td><b>${esc(a.meta?.cargo || "Sem cargo")}</b>${foraMeta(a) ? ` <span class="chip fora" title="${esc(foraMetaTxt(a))}">fora da meta</span>` : ""}<div class="tiny faint">${esc((a.meta?.setor||"").trim())}${a.meta?.area ? " · " + esc(a.meta.area) : ""}</div></td>
       <td class="small">${esc(a.meta?.setorCopsoq || "—")}${altas ? ` <span class="chip ris" title="Subescalas acima de 3,66 no setor">${altas} alta${altas>1?"s":""}</span>` : ""}</td>
       <td><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${a.campo?.em ? `<div class="tiny faint" style="margin-top:3px">Coleta de campo ${fmtData(a.campo.em.slice(0,10))}</div>` : ""}${al ? `<div class="tiny" style="color:var(--bad-ink);margin-top:3px">${esc(al)}</div>` : ""}${(av => av.length ? `<div class="tiny avisoink" title="${esc(av.map(x => x.longo).join("\n"))}">⚠ ${esc(av[0].curto)}${av.length > 1 ? ` (+${av.length - 1})` : ""}</div>` : "")(st === "concluida" || st === "revisao" ? avisosAEP(a) : [])}</td>
       <td class="small">${colPlano(a)}</td>
@@ -2190,6 +2222,7 @@ function vCampoShell(){
   const a = S.draft;
   return `<div class="aeptitle" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-act="campoVoltar">← Cargos</button>
     <h1><span class="mono" style="font-size:.7em;color:var(--ink-3)">${esc(a.numero)}</span> ${esc(a.meta.cargo || "Sem cargo")}</h1>
+    ${foraMeta(a) ? `<span class="chip fora" title="${esc(foraMetaTxt(a))}">fora da meta</span>` : ""}
     <span class="small muted" style="margin-left:auto">${esc(setorNome(a))}${a.meta.area ? " · " + esc(a.meta.area) : ""}</span></div>
   <div id="campobody" class="campo"></div>`;
 }
@@ -2355,17 +2388,23 @@ const aepsFiltradas = () => Object.values(S.aeps).filter(a => passaSetor(a));
    (data da avaliação em campo), que ainda tem vaga na meta. O que passa da meta do mês vira adiantamento e conta nos meses seguintes.
    Nunca conta num mês anterior ao da realização. O mês pode ser escolhido à mão em config/plano.conta, com a mesma regra. */
 const dataReal = a => dataRealizada(a);
+/* AEP fora da meta: cargo que entrou depois do plano aprovado no SIG. A avaliação é feita e entra no inventário
+   como qualquer outra, mas não muda a conta do mês: o plano PLA202609SA20-30 foi pactuado com os cargos que
+   existiam na aprovação. Exige justificativa escrita, que acompanha a AEP no plano e no PDF da meta. */
+const foraMeta = a => !!(a && a.foraMeta && String(a.foraMeta.motivo || "").trim());
+const foraMetaTxt = a => foraMeta(a) ? String(a.foraMeta.motivo).trim() : "";
 /* Cada AEP conta no mês em que foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois.
    Quem muda o mês de uma AEP é a troca registrada no Replanejar mês, e ela sempre é uma por outra,
    para a quantidade de cada mês continuar igual à do plano do SIG. */
-function dadosMeta(L){
+function dadosMeta(L0){
+  const fora = L0.filter(foraMeta), L = L0.filter(a => !foraMeta(a));
   const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], hoje = hojeISO().slice(0,7);
   const atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
   const plan = Object.fromEntries(meses.map(m => [m, 0])), real = Object.fromEntries(meses.map(m => [m, 0]));
   L.forEach(a => { const p = mesPlan(a); if (p in plan) plan[p]++; const r = mesReal(a); if (r) real[r < ini ? ini : r > fim ? fim : r]++; });
   /* Olhando o plano inteiro, a meta de cada mês é a do SIG e não muda: 39 em julho continua 39, mesmo que
      uma AEP tenha sido trocada de mês ou cancelada. Com filtro de gerência vale a contagem da própria gerência. */
-  if (L.length === Object.keys(S.aeps).length) meses.forEach(m => { if (ALVO_MES[m]) plan[m] = ALVO_MES[m]; });
+  if (L.length === Object.values(S.aeps).filter(a => !foraMeta(a)).length) meses.forEach(m => { if (ALVO_MES[m]) plan[m] = ALVO_MES[m]; });
   const canc = Object.fromEntries(meses.map(m => [m, 0]));
   L.forEach(a => { if (!cancelada(a)) return; const p = mesPlan(a); if (p in canc) canc[p]++; });
   const cont = Object.fromEntries(meses.map(m => [m, 0])), vinda = Object.fromEntries(meses.map(m => [m, 0])), conta = {};
@@ -2378,7 +2417,7 @@ function dadosMeta(L){
   const feitas = L.filter(a => mesReal(a)).length, cancel = L.filter(cancelada).length;
   const faltam = Math.max(0, L.length - feitas - cancel), mesesRest = meses.filter(m => m >= atual).length;
   const garantidas = Object.values(conta).filter(m => m > atual).length;
-  return { meses, atual, hoje, acum, at, feitas, faltam, cancel, canc, conta, garantidas,
+  return { meses, atual, hoje, acum, at, feitas, faltam, cancel, canc, conta, garantidas, fora,
     indice: at.pa ? at.ca / at.pa : null,
     necessario: mesesRest ? faltam / mesesRest : null,
     doMes: L.filter(a => mesPlan(a) === atual).sort((x, y) => (mesReal(x) ? 1 : 0) - (mesReal(y) ? 1 : 0) || idNum(x) - idNum(y)),
@@ -2436,7 +2475,8 @@ function painelCorpo(){
   const pm = D.at.p ? Math.min(1, D.at.c / D.at.p) : 0;
   const stChip = a => { const st = a.status || "nao_iniciada"; return `<span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>`; };
   return `
-  <div class="stats" style="margin-top:0"><div class="stat"><b>${tot}</b><span>AEPs ${temFiltroSetor() ? "no filtro de gerência" : "cadastradas"}</span></div><div class="stat"><b>${concl + rev}</b><span>Realizadas${rev ? ` <span class="faint">(${rev} em revisão)</span>` : ""}</span></div><div class="stat"><b>${and}</b><span>Em andamento</span></div><div class="stat"><b>${nao}</b><span>Não iniciadas</span></div>${canc ? `<div class="stat"><b>${canc}</b><span>Canceladas</span></div>` : ""}</div>
+  <div class="stats" style="margin-top:0"><div class="stat"><b>${tot}</b><span>AEPs ${temFiltroSetor() ? "no filtro de gerência" : "cadastradas"}</span></div><div class="stat"><b>${concl + rev}</b><span>Realizadas${rev ? ` <span class="faint">(${rev} em revisão)</span>` : ""}</span></div><div class="stat"><b>${and}</b><span>Em andamento</span></div><div class="stat"><b>${nao}</b><span>Não iniciadas</span></div>${canc ? `<div class="stat"><b>${canc}</b><span>Canceladas</span></div>` : ""}${D.fora.length ? `<div class="stat"><b>${D.fora.length}</b><span>Fora da meta</span></div>` : ""}</div>
+  ${D.fora.length ? `<p class="tiny muted" style="margin:-4px 0 10px">${D.fora.length === 1 ? "1 AEP está" : `${D.fora.length} AEPs estão`} fora da meta do plano: ${D.fora.map(a => `<b>${esc(a.numero)}</b> ${esc(a.meta?.cargo || "")}`).join(" · ")}. ${D.fora.length === 1 ? "Ela é avaliada" : "Elas são avaliadas"} e ${D.fora.length === 1 ? "entra" : "entram"} no inventário, mas não ${D.fora.length === 1 ? "muda" : "mudam"} a quantidade planejada nem a atendida de nenhum mês.</p>` : ""}
   ${vResumoAvisos()}
   <div class="grid g4 metacards">
     <div class="panel"><div class="panel-b"><span class="eyebrow">Meta de ${esc(mesTxt)}</span><p class="mbig"><b>${D.at.c}</b> de ${D.at.p}</p>
@@ -2552,7 +2592,7 @@ async function gerarPDFEvidencia(){
     const nome = nomeArquivo(`Acompanhamento da meta de AEP - ${mesLongo(E.m)} - ${hoje.replace(/\//g, "-")}`);
     const sitEv = a => cancelada(a) ? `Cancelada<div class="s">justificativa no quadro abaixo</div>`
       : mesReal(a) ? `Realizada<div class="s">${esc(fmtData(dataReal(a)))}</div>` : esc(STATUS[a.status || "nao_iniciada"] || "");
-    const linha = (a, i) => `<tr><td class="c">${i + 1}</td><td class="mono">${esc(a.numero)}</td><td>${esc((a.meta?.cargo || "").trim())}</td><td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? `<div class="s">${esc(a.meta.area)}</div>` : ""}</td><td class="c">${esc(mesRot(mesPlan(a)) || "—")}</td><td class="c">${sitEv(a)}</td></tr>`;
+    const linha = (a, i) => `<tr><td class="c">${i + 1}</td><td class="mono">${esc(a.numero)}</td><td>${esc((a.meta?.cargo || "").trim())}${foraMeta(a) ? ` <span class="fm">fora da meta</span>` : ""}</td><td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? `<div class="s">${esc(a.meta.area)}</div>` : ""}</td><td class="c">${esc(mesRot(mesPlan(a)) || "—")}</td><td class="c">${sitEv(a)}</td></tr>`;
     const linhas = E.lista.map(linha).join(""), linhasPend = E.pend.map(linha).join("");
     const css = `@page{size:A4;margin:14mm}body{font:9.5pt/1.4 Arial,sans-serif;color:#222}h1{font-size:15pt;margin:0 0 2px}h2{font-size:11pt;margin:12px 0 4px}p{margin:3px 0}
       .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #E8501E;padding-bottom:6px;margin-bottom:10px}
@@ -2573,6 +2613,7 @@ async function gerarPDFEvidencia(){
       ${linhasPend ? `<h2>Previstas para ${esc(mesLongo(E.m))} ainda não realizadas</h2>
       <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhasPend}</tbody></table>` : ""}
       ${justCanceladasHTML(Object.values(S.aeps), E.m)}
+      ${justForaMetaHTML(Object.values(S.aeps))}
       <p class="s" style="margin-top:8px">Os documentos das AEPs ficam no Teams${E.teams ? ` (${esc(E.teams)})` : ""} e no sistema de AEP.</p>
       <div class="ass"><div>${esc(S.config.analista || "Responsável técnico")}<br><span class="s">${esc(S.config.registroAnalista || "")}</span></div><div>Gestor responsável pela ação</div></div></body></html>`;
     await imprimirHTML(html, nome);
@@ -2614,6 +2655,19 @@ function justCanceladasHTML(L, mes){
   return `<h2>Justificativa das ${C.length} AEP(s) cancelada(s) de ${esc(mesLongo(mes))}</h2>
     <table class="just"><thead><tr><th>AEP</th><th>Cargo</th><th>Setor e área</th><th>Mês previsto</th><th>Motivo do cancelamento</th><th>Cancelada em</th></tr></thead><tbody>${linhas}</tbody></table>
     <p class="tiny muted" style="margin-top:6px">A AEP cancelada permanece no plano e fecha o mês previsto dela, somada às realizadas em campo, porque em todos os casos acima não há análise a executar: o cargo deixou de existir na unidade, está sem efetivo, teve a atividade terceirizada, ou a análise já está contemplada em outra AEP indicada na justificativa. Nenhum cancelamento decorre de indisponibilidade de profissional ou de área, situação tratada como replanejamento de mês, com registro próprio.</p>${outrasTxt}`;
+}
+/* Justificativa das AEPs fora da meta, no mesmo PDF: elas aparecem no plano e no inventário,
+   e quem lê o acompanhamento precisa saber por que não entraram na conta de nenhum mês. */
+function justForaMetaHTML(L){
+  const F = L.filter(foraMeta).map(completar).sort((x, y) => idNum(x) - idNum(y));
+  if (!F.length) return "";
+  const linhas = F.map(a => `<tr><td class="c">${esc(a.numero || "")}</td><td>${esc(a.meta?.cargo || "")}</td>
+    <td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</td>
+    <td class="c">${esc(mesPlan(a) ? mesLongo(mesPlan(a)) : "sem mês")}</td>
+    <td>${esc(foraMetaTxt(a))}</td></tr>`).join("");
+  return `<h2>${F.length} AEP(s) fora da meta do plano</h2>
+    <table class="just"><thead><tr><th>AEP</th><th>Cargo</th><th>Setor e área</th><th>Mês da avaliação</th><th>Justificativa</th></tr></thead><tbody>${linhas}</tbody></table>
+    <p class="tiny muted" style="margin-top:6px">São cargos criados ou incluídos depois da aprovação do plano PLA202609SA20-30. A avaliação é executada, entra no inventário de riscos e gera plano de ação como qualquer outra, mas não altera a quantidade planejada nem a atendida de nenhum mês, porque o plano foi pactuado com os cargos existentes na data da aprovação.</p>`;
 }
 /* Lista do painel: previstas, concluídas, em andamento, em revisão, atrasadas ou todas */
 /* Recorte do plano. "Previstas" saiu da lista porque virou o filtro de Mês: Todas + novembro/2026 é a mesma coisa.
@@ -2671,12 +2725,24 @@ function vMesPlano(a){
     <option value="">Sem mês planejado</option>${mesesPlano().map(m => `<option value="${m}" ${m === atual ? "selected" : ""}>${esc(mesLongo(m))}${m === padrao ? " (planejamento original)" : ""}</option>`).join("")}</select>
     <span class="hint">Mudar o mês replaneja a AEP no Painel e não altera a situação dela.</span></label>`;
 }
+/* Cargo incluído depois da aprovação do plano: a AEP é feita normalmente, mas fica fora da conta do mês. */
+function vForaMeta(a){
+  const m = a.foraMeta || null, f = !!m, ok = foraMeta(a);
+  return `<div class="f spanall fmbox">
+    <label class="fmchk"><input type="checkbox" data-fmck ${f ? "checked" : ""}> <b>Não contabilizar esta AEP na meta do plano do SIG</b></label>
+    <p class="hint" style="margin:3px 0 0">Para cargo criado ou incluído depois da aprovação do plano PLA202609SA20-30. A AEP continua no inventário, nas gerências e no plano de ação; ela só não entra nas quantidades planejadas e atendidas de nenhum mês.</p>
+    ${f ? `<label class="f" style="margin-top:8px"><span>Justificativa (obrigatória)</span>
+      <textarea rows="3" data-fmtxt placeholder="Ex.: cargo incluído no PCMSO em 07/12/2026, após a aprovação do plano no SIG.">${esc(m.motivo || "")}</textarea>
+      <span class="hint">${ok ? `${m.em ? `Registrado em ${fmtData(String(m.em).slice(0,10))}. ` : ""}Aparece na lista, no plano do SIG e no PDF da meta.`
+        : `<b class="neg">Enquanto a justificativa estiver em branco, a AEP continua contando na meta.</b>`}</span></label>` : ""}
+  </div>`;
+}
 /* Replanejamento do mês: adiar quem não está disponível e trazer outra AEP no lugar, mantendo a meta do mês */
 const REP_MOTIVOS = ["Profissional de férias", "Profissional afastado", "Profissional desligado ou transferido", "Equipe em parada ou pico de produção", "Acesso à área indisponível", "Mudança de prioridade", "Outro"];
 /* ALVO_MES é a quantidade de AEPs que cada mês tem no plano original do SIG (PLANO_PADRAO).
    Esse número não muda: trocar uma AEP de mês exige trazer outra no lugar, senão o mês sai do alvo. */
 const ALVO_MES = (() => { const o = {}; Object.values(PLANO_PADRAO).forEach(m => { if (m) o[m] = (o[m] || 0) + 1; }); return o; })();
-const previstasDe = m => Object.values(S.aeps).filter(a => mesPlan(a) === m).length;
+const previstasDe = m => Object.values(S.aeps).filter(a => !foraMeta(a) && mesPlan(a) === m).length;
 const repAlvo = () => S.repMes || dadosMeta(aepsFiltradas()).atual;
 /* Mês encerrado não recebe AEP. Trazer uma AEP para um mês que já fechou cria atraso no mesmo instante:
    o mês já foi medido e entregue, e a AEP nasce vencida. Só o mês atual em diante pode receber. */
@@ -3917,6 +3983,7 @@ function st1(){
     <div class="spanall" id="setorcop">${vSetorCop()}</div>
     ${fld("meta.analista","Responsável técnico",{req:1,cls:"span2"})}${fld("meta.registroAnalista","Qualificação / registro",{cls:"span2"})}
     ${vMesPlano(S.draft)}${vSupAEP(S.draft)}
+    ${vForaMeta(S.draft)}
     ${vNotasCampo(S.draft)}
     ${fld("trabalho.sumaria","Descrição sumária da atividade",{area:1,rows:9,req:1,cls:"spanall"})}
   </div></div>`;
@@ -4852,11 +4919,14 @@ async function gerarPDFGerencia(det){
 const VAL_REV = "Rev. 00";
 function validacaoHTML(m, logo){
   const hoje = new Date().toLocaleDateString("pt-BR");
+  const branco = !m;
+  m = m || {};
   const a = m.a || {}, h = m.h || null, t = m.t || null;
   const perigo = h ? `${h.idRisco ? h.idRisco + " · " : ""}${h.codigo}${t?.nome ? " " + t.nome : ""}` : (m.tipo || "");
   const problema = h ? String(h.fonte || t?.fonte || "").trim() : "";
-  const nome = nomeArquivo(`Validacao da acao - ${a.numero || "AEP"} - ${(a.meta?.cargo || "").trim()}`);
-  const cx = (rot, val) => `<td><span class="r">${esc(rot)}</span><b>${val ? esc(val) : "&nbsp;"}</b></td>`;
+  const nome = branco ? "Registro de validacao da efetividade - em branco"
+    : nomeArquivo(`Validacao da acao - ${a.numero || "AEP"} - ${(a.meta?.cargo || "").trim()}`);
+  const cx = (rot, val) => `<td><span class="r">${esc(rot)}</span><b class="${val ? "" : "v"}">${val ? esc(val) : "&nbsp;"}</b></td>`;
   const livre = (n = 2) => Array.from({ length: n }, () => `<div class="lin"></div>`).join("");
   const texto = (v, n = 2) => v ? `<div class="pre">${esc(v)}</div>` : livre(n);
   const marcar = (...o) => `<p class="mk">${o.map(x => `<span>(&nbsp;&nbsp;&nbsp;&nbsp;)&nbsp; ${esc(x)}</span>`).join("")}</p>`;
@@ -4868,19 +4938,19 @@ function validacaoHTML(m, logo){
     table{border-collapse:collapse;width:100%}td,th{border:1px solid #d5d5d5;padding:3px 6px;vertical-align:top}
     tr{break-inside:avoid;page-break-inside:avoid}
     td .r{display:block;font-size:6.5pt;color:#707070;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
-    td b{font-weight:700;font-size:8.5pt;display:block;min-height:11px}
+    td b{font-weight:700;font-size:8.5pt;display:block;min-height:11px}td b.v{min-height:17px}
     .lin{border-bottom:1px solid #d5d5d5;height:13px;margin-bottom:3px}
     .pre{white-space:pre-wrap;border:1px solid #d5d5d5;background:#fafafa;padding:3px 6px;margin-bottom:3px;font-size:8.5pt}
     .lbl{font-size:8pt;color:#707070;font-weight:700;margin:5px 0 3px}
     .q{font-weight:700;margin:3px 0 1px}.mk span{margin-right:26px}.mk{margin:0 0 3px}
     .esc{font-size:8.5pt;margin:2px 0 3px}
-    .ass{break-inside:avoid;page-break-inside:avoid}.ass th{background:#f1f1f1;font-size:7.5pt;text-align:left}.ass td{height:25px}.ass td.f{color:#707070;font-size:8pt;height:auto}
-    .rod{border-top:1px solid #d5d5d5;margin-top:7px;padding-top:4px;font-size:6.5pt;color:#707070;line-height:1.3}
+    .ass{break-inside:avoid;page-break-inside:avoid}.ass th{background:#f1f1f1;font-size:7.5pt;text-align:left}.ass td{height:23px}.ass td.f{color:#707070;font-size:8pt;height:auto}
+    .rod{border-top:1px solid #d5d5d5;margin-top:6px;padding-top:4px;font-size:6pt;color:#707070;line-height:1.25}
     .nota{font-size:7.5pt;color:#555;margin-top:3px}`;
   return { nome, html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${css}</style></head><body>
     <div class="head"><div><h1>REGISTRO DE VALIDAÇÃO DA EFETIVIDADE DA AÇÃO</h1>
       <p class="s">Ergonomia · Saúde e Segurança do Trabalho · ${esc(S.config?.unidade || "Mina de Serra Azul")}</p>
-      <p class="s">Documento vinculado ao plano de ação do PGR · preencher em campo, após a implementação · emitido em ${hoje}</p></div>
+      <p class="s">Documento vinculado ao plano de ação do PGR · preencher em campo, após a implementação${branco ? "" : ` · emitido em ${hoje}`}</p></div>
       ${logo ? `<img src="${logo}" alt="" style="height:30px">` : ""}</div>
 
     <p class="sec">1. IDENTIFICAÇÃO DA AÇÃO</p>
@@ -4919,8 +4989,9 @@ function validacaoHTML(m, logo){
     </body></html>` };
 }
 async function imprimirValidacao(key, btn){
-  const m = itensPlanoDe(aepsPlano()).find(x => x.key === key);
-  if (!m) { toast("Ação não encontrada."); return; }
+  let m = null;
+  if (key){ m = itensPlanoDe(aepsPlano()).find(x => x.key === key) || null;
+    if (!m) { toast("Ação não encontrada."); return; } }
   const rot = btn ? btn.textContent : "";
   if (btn){ btn.disabled = true; btn.textContent = "Preparando…"; }
   try {
@@ -5343,6 +5414,14 @@ function campo(e, isChange){
     const g = new Set(S.draft.aet.gatilhos||[]); el.checked ? g.add(el.dataset.gat) : g.delete(el.dataset.gat);
     S.draft.aet.gatilhos = Array.from(g).sort(); marcar(); renderRail(); renderAside(); return;
   }
+  if (el.dataset.fmck !== undefined){ if (!isChange || !S.draft) return;
+    if (el.checked) S.draft.foraMeta = { motivo: (S.draft.foraMeta || {}).motivo || "", em: hojeISO() };
+    else delete S.draft.foraMeta;
+    marcar(); renderStep(); renderTitulo(); return; }
+  if (el.dataset.fmtxt !== undefined){ if (isChange || !S.draft) return;
+    const ant = foraMeta(S.draft);
+    S.draft.foraMeta = { motivo: el.value, em: (S.draft.foraMeta || {}).em || hojeISO() };
+    marcar(); if (ant !== foraMeta(S.draft)) renderTitulo(); return; }
   const b = el.dataset.b; if (!b) return;
   const discreto = el.type === "radio" || el.type === "checkbox" || el.tagName === "SELECT";
   if (discreto && !isChange) return;
