@@ -207,6 +207,26 @@ label.row > input[type=checkbox] + span{flex:1 1 0;min-width:0}
 .stat b{display:block;font-family:var(--f-cond);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat span{font-size:12px;color:var(--ink-3)}
 .tablewrap{overflow-x:auto}
+.gp-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.gp-cab h2{margin:0 0 2px;font-size:22px}
+.gp-cab p{margin:0;font-size:13px;color:var(--ink-2)}
+.gp-frase{font-size:15px;line-height:1.5;border-left:3px solid var(--ink-3);padding:9px 12px;background:var(--surface-2);border-radius:0 8px 8px 0;margin:0 0 14px}
+.gp-frase.alerta{border-left-color:var(--bad-line);background:var(--bad-bg)}
+.gp-frase.ok{border-left-color:var(--ok-line);background:var(--ok-bg)}
+.gp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.gp-kpi{border:1px solid var(--rule);border-radius:9px;padding:10px 12px;background:var(--surface)}
+.gp-kpi b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.gp-kpi span{font-size:12px;color:var(--ink-2)}
+.gp-kpi.zero{opacity:.5}
+.gp-kpi.bad{border-color:var(--bad-line);background:var(--bad-bg)}.gp-kpi.bad b{color:var(--bad-ink)}
+.gp-kpi.warn{border-color:var(--warn-line,var(--rule));background:var(--warn-bg,var(--surface-2))}
+.gp-t td,.gp-t th{vertical-align:top}
+.gp-t tr.gp-grupo td{background:var(--surface-2);font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-2);padding:6px 10px}
+.gp-t tr.gp-grupo.bad td{background:var(--bad-bg);color:var(--bad-ink)}
+.gp-t tr.gp-grupo.warn td{background:var(--warn-bg,var(--surface-2))}
+.gp-falta{color:var(--bad-ink);font-weight:600}
+.gp-bad{color:var(--bad-ink);font-weight:700}.gp-warn{font-weight:700}
+@media (max-width:720px){.gp-kpis{grid-template-columns:repeat(2,1fr)}}
 .taxtab td .taxnum{padding:1px 8px;font-weight:700;font-variant-numeric:tabular-nums}
 .taxuso .fgrupo{border:1px solid var(--rule);border-left:3px solid var(--ok-line,var(--accent));border-radius:7px;padding:8px 10px;background:var(--surface)}
 .taxuso .fgrupo.fora{border-left-color:var(--bad-line,var(--neg))}
@@ -842,7 +862,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.11";
+const VERSAO = "2026.12.16";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -3767,12 +3787,13 @@ function vSupAEP(a){
     <span class="hint">${r.ga ? `Gerente de área: ${esc(r.ga.nome)}. ` : ""}Trocar aqui não altera a situação da AEP.</span></label>`;
 }
 /* Responsáveis da área (aba Gerências) */
-function vRespArea(L){
+function vRespArea(L, nu){
   const P = new Map(); L.forEach(a => { const r = respAEP(a); [r.dir, r.ger, r.ga, r.sup].forEach(p => { if (p) P.set(p.id, p); }); });
   const l = [...P.values()].sort((x, y) => (NIVEL_ORD[x.nivel] ?? 9) - (NIVEL_ORD[y.nivel] ?? 9) || String(x.nome).localeCompare(String(y.nome), "pt-BR"));
   if (!l.length) return "";
-  return `<div class="panel" style="margin-bottom:16px"><div class="panel-h"><b>Responsáveis da área</b><span class="tiny muted">pelo organograma</span></div><div class="panel-b orgresp">
-    ${l.map(p => `<div class="orgmini"><span><b>${esc(p.nome)}</b><span class="tiny faint">${esc(p.cargo || NIVEL_ROT[p.nivel])}</span><span class="tiny">${orgContato(p)}</span></span></div>`).join("")}</div></div>`;
+  const miolo = `<div class="orgresp">${l.map(p => `<div class="orgmini"><span><b>${esc(p.nome)}</b><span class="tiny faint">${esc(p.cargo || NIVEL_ROT[p.nivel])}</span><span class="tiny">${orgContato(p)}</span></span></div>`).join("")}</div>`;
+  if (nu) return miolo;
+  return `<div class="panel" style="margin-bottom:16px"><div class="panel-h"><b>Responsáveis da área</b><span class="tiny muted">pelo organograma</span></div><div class="panel-b">${miolo}</div></div>`;
 }
 /* Plano de ação: sugestão de responsável e contato */
 const respSugerido = m => { const r = respAEP(m.a); return (r.sup || r.ga || r.ger || null); };
@@ -4925,20 +4946,106 @@ function gerExecHTML(setor, opt = {}){
 </div>`;
 }
 function vGerencia(){
-  return `<div class="pagehead"><div><h1>Gerências</h1><p>AEPs por área: quantas são, quantas foram feitas e o que geraram.</p></div></div>
+  return `<div class="pagehead"><div><h1>Gerências</h1><p>O que cada gerência tem para fazer: ações em aberto, prazos e AEPs que faltam.</p></div></div>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px"><span class="small" style="font-weight:600">Gerência</span> ${vMultiSetor("f-ger")}<span style="flex:1"></span>
     <button class="btn primary small" type="button" data-act="pdfGerencia" id="btnPDFger">PDF: resumo para a gerência</button>
     <button class="btn small" type="button" data-act="pdfGerDet" id="btnPDFgerDet">PDF: detalhamento por cargo</button></div>
   <div id="gercorpo">${gerCorpo()}</div>`;
 }
 const ST_ORDEM = { concluida: 0, revisao: 1, andamento: 2, nao_iniciada: 3 };
+
+/* ===================== PAINEL DA GERÊNCIA =====================
+   A tela responde uma pergunta só: o que esta gerência tem para fazer.
+   O resumo de andamento continua existindo, recolhido, e é ele que vai no PDF. */
+const diasAte = d => Math.round((new Date(d + "T12:00:00") - new Date(hojeISO() + "T12:00:00")) / 864e5);
+function gerPend(L){
+  const fech = L.filter(fechadaAEP).map(completar);
+  const itens = itensPlanoDe(fech).filter(m => m.sit !== "Não se aplica");
+  const hoje = hojeISO(), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const abertos = itens.filter(m => abertaSit(m.sit));
+  const venc = abertos.filter(m => m.prazo && m.prazo < hoje);
+  const def = abertos.filter(m => !venc.includes(m) && (!String(m.resp || "").trim() || !m.prazo));
+  const prox = abertos.filter(m => !venc.includes(m) && !def.includes(m) && m.prazo <= lim);
+  const resto = abertos.filter(m => !venc.includes(m) && !def.includes(m) && !prox.includes(m));
+  const validar = itens.filter(m => !abertaSit(m.sit) && m.conc && !String(m.efic || "").trim());
+  const pend = L.filter(a => !fechadaAEP(a) && !cancelada(a)).map(completar).sort((x, y) => idNum(x) - idNum(y));
+  const ord = l => l.slice().sort((x, y) => (x.prazo || "9") < (y.prazo || "9") ? -1 : 1);
+  return { itens, abertos, venc: ord(venc), def, prox: ord(prox), resto: ord(resto), validar, pend, fech,
+    nTot: abertos.length + pend.length };
+}
+function gerLinhas(l, cab, cls){
+  if (!l.length) return "";
+  return `<tr class="gp-grupo ${cls || ""}"><td colspan="5">${esc(cab)} <b>(${l.length})</b></td></tr>` + l.map(m => {
+    const d = m.prazo ? diasAte(m.prazo) : null;
+    const prazo = !m.prazo ? `<span class="gp-falta">a definir</span>`
+      : d < 0 ? `<b class="neg">${fmtData(m.prazo)}</b><div class="tiny neg">vencida há ${-d} dia(s)</div>`
+      : `${fmtData(m.prazo)}<div class="tiny faint">${d === 0 ? "vence hoje" : `em ${d} dia(s)`}</div>`;
+    return `<tr class="click" data-open="${esc(m.a.id)}" tabindex="0">
+      <td><b class="small">${esc(m.texto || "Ação a definir")}</b><div class="tiny faint">${esc(TIPO_CURTO(m))}${m.t?.nome ? ` · ${esc(m.t.nome)}` : ""}</div></td>
+      <td class="small"><span class="mono tiny">${esc(m.a.numero)}</span><div>${esc(m.a.meta?.cargo || "")}</div></td>
+      <td class="small">${String(m.resp || "").trim() ? esc(m.resp) : `<span class="gp-falta">a definir</span>`}</td>
+      <td class="small">${prazo}</td>
+      <td class="small mono">${esc(m.sig || "—")}</td></tr>`; }).join("");
+}
+function gerPainel(L, sel){
+  const P = gerPend(L), nome = tituloGer(sel), nFech = P.fech.length;
+  const ger = (() => { const M = new Map(); L.forEach(a => { const r = respAEP(a); [r.ger, r.ga].forEach(p => { if (p) M.set(p.id, p); }); });
+    return [...M.values()].sort((x, y) => (NIVEL_ORD[x.nivel] ?? 9) - (NIVEL_ORD[y.nivel] ?? 9))[0] || null; })();
+  const kpi = (v, rot, cls) => `<div class="gp-kpi ${v ? (cls || "") : "zero"}"><b>${v}</b><span>${rot}</span></div>`;
+  const frase = !P.nTot
+    ? `<b>Nada pendente com esta gerência.</b> As ${nFech} AEP(s) realizadas estão com as ações encerradas.`
+    : [`<b>${P.nTot} pendência(s) com esta gerência.</b>`,
+       P.venc.length ? `${P.venc.length} ação(ões) com prazo vencido` : "",
+       P.def.length ? `${P.def.length} sem responsável ou sem prazo` : "",
+       P.prox.length ? `${P.prox.length} vence(m) em até 30 dias` : "",
+       P.pend.length ? `${P.pend.length} AEP(s) ainda a realizar` : ""].filter(Boolean).join(" · ") + ".";
+  return `<div class="gp">
+    <div class="gp-cab"><div><h2>${esc(nome)}</h2>
+      <p>${ger ? `${esc(ger.cargo || NIVEL_ROT[ger.nivel])}: <b>${esc(ger.nome)}</b> · ` : ""}${L.length} cargo(s) · ${nFech} AEP(s) realizada(s) · atualizado em ${new Date().toLocaleDateString("pt-BR")}</p></div>
+      ${sel.length ? `<button class="btn small" type="button" data-act="gerTodas">Ver todas as gerências</button>` : ""}</div>
+    <p class="gp-frase ${P.venc.length ? "alerta" : P.nTot ? "" : "ok"}">${frase}</p>
+    <div class="gp-kpis">${kpi(P.venc.length, "com prazo vencido", "bad")}${kpi(P.def.length, "sem responsável ou prazo", "warn")}${kpi(P.prox.length, "vencem em 30 dias")}${kpi(P.resto.length, "demais em aberto")}</div>
+    ${P.abertos.length ? `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><b>O que precisa da gerência</b><span class="tiny muted">${P.abertos.length} ação(ões) em aberto</span></div>
+      <div class="tablewrap"><table class="list gp-t"><thead><tr><th>O que fazer</th><th>Onde</th><th>Responsável</th><th>Prazo</th><th>Nº SIG</th></tr></thead><tbody>
+      ${gerLinhas(P.venc, "Com prazo vencido", "bad")}${gerLinhas(P.def, "A definir com a área: sem responsável ou sem prazo", "warn")}${gerLinhas(P.prox, "Vencem em até 30 dias")}${gerLinhas(P.resto, "Demais ações em aberto")}
+      </tbody></table></div></div>` : `<div class="panel" style="margin-bottom:14px"><div class="panel-b"><p class="small muted">Nenhuma ação em aberto nas AEPs realizadas desta gerência.</p></div></div>`}
+    ${P.pend.length ? `<details class="panel gerlista" style="margin-bottom:14px"><summary class="panel-h" style="cursor:pointer"><b>AEPs que faltam nesta gerência</b><span class="tiny muted">${P.pend.length} cargo(s) · depende de liberar o trabalhador</span></summary>
+      <div class="panel-b"><p class="small">Para concluir estas avaliações é preciso que a área libere o trabalhador no posto, no turno combinado.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${P.pend.slice(0, 40).map(a => `<button class="btn ghost small" type="button" data-open="${esc(a.id)}"><span class="mono">${esc(a.numero)}</span> ${esc(a.meta?.cargo || "")}</button>`).join("")}${P.pend.length > 40 ? `<span class="small muted">e mais ${P.pend.length - 40}</span>` : ""}</div></div></details>` : ""}
+    ${P.validar.length ? `<details class="panel gerlista" style="margin-bottom:14px"><summary class="panel-h" style="cursor:pointer"><b>Ações concluídas sem validação de efetividade</b><span class="tiny muted">${P.validar.length}</span></summary>
+      <div class="panel-b"><p class="small">Concluídas pela área, mas ainda sem a confirmação de que resolveram. Imprima o registro de validação na própria ação, no Plano de ação, e ouça os trabalhadores.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${P.validar.slice(0, 30).map(m => `<button class="btn ghost small" type="button" data-open="${esc(m.a.id)}"><span class="mono">${esc(m.a.numero)}</span> ${esc(curto(m.texto || "", 48))}</button>`).join("")}</div></div></details>` : ""}
+  </div>`;
+}
+function gerComparativo(){
+  const arv = arvoreSetores();
+  const linhas = Object.keys(arv).sort((x, y) => x.localeCompare(y, "pt-BR")).map(nome => {
+    const L = Object.values(S.aeps).filter(a => setorNome(a) === nome).map(completar);
+    const P = gerPend(L);
+    return { nome, tot: L.length, fech: P.fech.length, venc: P.venc.length, def: P.def.length, ab: P.abertos.length, pend: P.pend.length };
+  }).sort((x, y) => y.venc - x.venc || y.def - x.def || y.ab - x.ab || x.nome.localeCompare(y.nome, "pt-BR"));
+  const tv = linhas.reduce((t, r) => t + r.venc, 0), td = linhas.reduce((t, r) => t + r.def, 0);
+  return `<div class="gp">
+    <p class="gp-frase ${tv ? "alerta" : "ok"}">${tv ? `<b>${tv} ação(ões) com prazo vencido</b> em ${linhas.filter(r => r.venc).length} gerência(s)${td ? `, e ${td} sem responsável ou prazo` : ""}.` : `<b>Nenhuma ação vencida nas gerências.</b>${td ? ` ${td} ainda sem responsável ou prazo.` : ""}`} Escolha a gerência para ver o que é dela.</p>
+    <div class="panel"><div class="panel-h"><b>Gerências</b><span class="tiny muted">ordenadas pelo que está vencido</span></div>
+    <div class="tablewrap"><table class="list gp-t"><thead><tr><th>Gerência</th><th class="num">Vencidas</th><th class="num">A definir</th><th class="num">Em aberto</th><th class="num">AEPs realizadas</th><th class="num">A realizar</th></tr></thead><tbody>
+    ${linhas.map(r => `<tr class="click" data-gerir="${esc(r.nome)}" tabindex="0"><td><b>${esc(r.nome)}</b></td>
+      <td class="num ${r.venc ? "gp-bad" : "faint"}">${r.venc}</td><td class="num ${r.def ? "gp-warn" : "faint"}">${r.def}</td>
+      <td class="num">${r.ab || "—"}</td><td class="num small">${r.fech} de ${r.tot}</td><td class="num ${r.pend ? "" : "faint"}">${r.pend}</td></tr>`).join("")}
+    </tbody></table></div></div></div>`;
+}
 function gerCorpo(){
   const L = aepsFiltradas().sort((x, y) => (ST_ORDEM[x.status || "nao_iniciada"] - ST_ORDEM[y.status || "nao_iniciada"]) || idNum(x) - idNum(y));
   const mel = itensPlanoDe(L.filter(fechadaAEP).map(completar)).filter(m => m.sit !== "Não se aplica")
     .sort((x, y) => (abertaSit(y.sit) - abertaSit(x.sit)) || MEL_PRIO.indexOf(x.prio) - MEL_PRIO.indexOf(y.prio) || idNum(x.a) - idNum(y.a) || KIND_ORD[x.kind] - KIND_ORD[y.kind]);
   const nR = mel.filter(m => m.kind === "risco" && abertaSit(m.sit)), prioChip = m => `<span class="prio-fixa prio-${m.prio}">${esc(m.prio)}${m.pc ? ` (${m.pc})` : ""}</span>`;
   const dataC = a => { const x = a.concluidoPrimeiro || a.concluidoEm; return (a.status === "concluida" || a.status === "revisao") && x ? fmtData(String(x).slice(0,10)) : "—"; };
-  return `<style>${GX_CSS}</style>${vRespArea(L)}<div id="gerbox">${gerExecHTML(setoresSel(), { logo: "logo.png" })}</div>
+  const sel = setoresSel();
+  return `<style>${GX_CSS}</style>
+  ${sel.length ? gerPainel(L, sel) : gerComparativo()}
+  <details class="panel gerlista" style="margin-top:16px"><summary class="panel-h" style="cursor:pointer"><b>Resumo de andamento${sel.length ? " da gerência" : ""}</b><span class="tiny muted">é o que sai no PDF para a gerência</span></summary>
+    <div class="panel-b"><div id="gerbox">${gerExecHTML(sel, { logo: "logo.png" })}</div></div></details>
+  <details class="panel gerlista" style="margin-top:16px"><summary class="panel-h" style="cursor:pointer"><b>Responsáveis da área</b><span class="tiny muted">pelo organograma</span></summary><div class="panel-b">${vRespArea(L, true)}</div></details>
   <details class="panel gerlista" style="margin-top:16px"><summary class="panel-h" style="cursor:pointer"><b>Ver a lista de AEPs da área</b><span class="tiny muted">${L.length} AEP(s) · ${L.filter(a => a.status === "concluida" || a.status === "revisao").length} realizada(s)</span></summary>
     <div class="tablewrap"><table class="list" style="min-width:640px"><thead><tr><th>ID</th><th>Cargo</th><th>Situação</th><th>Concluída em</th><th class="num">Perigos</th><th class="num">Itens críticos</th></tr></thead><tbody>
     ${L.length ? L.map(a => { const st = a.status || "nao_iniciada", fe = st === "concluida" || st === "revisao";
@@ -5531,6 +5638,8 @@ document.addEventListener("click", async e => {
   const go = t.closest("[data-go]"); if (go){ e.preventDefault(); document.body.classList.remove("menu-open"); const m = $("#btn-menu"); if (m) m.setAttribute("aria-expanded", "false"); ir(go.dataset.go); return; }
   const stp = t.closest("[data-step]"); if (stp && S.view === "aep"){ irEtapa(Number(stp.dataset.step)); return; }
   if (t.closest("[data-selcell]")) return;
+  const gr = t.closest("[data-gerir]"); if (gr){ e.preventDefault();
+    S.fSetor = [gr.dataset.gerir]; S.fArea = []; render(); return; }
   const tu = t.closest("[data-taxuso]"); if (tu){ e.preventDefault(); e.stopPropagation();
     S.taxUsoAberto = S.taxUsoAberto === tu.dataset.taxuso ? "" : tu.dataset.taxuso; render(); return; }
   const opp = t.closest("[data-openp]"); if (opp){ e.preventDefault(); abrirAEP(opp.dataset.openp).then(() => irEtapa(4)); return; }
@@ -5554,6 +5663,7 @@ document.addEventListener("click", async e => {
     case "limparSel": S.sel.clear(); { const tb = $("#tbody-aeps"); if (tb) tb.innerHTML = linhasHome(listaFiltrada()); } atualizarSel(); break;
     case "pdfVarias": gerarPDFVarias(); break;
     case "taxUsoFechar": S.taxUsoAberto = ""; render(); break;
+    case "gerTodas": S.fSetor = []; S.fArea = []; render(); break;
     case "validar": await imprimirValidacao(d.key, btn); break;
     case "pMesAtual": S.pMeses = [dadosMeta(aepsFiltradas()).atual]; atualizarListaPainel(); break;
     case "fstTodas": S.fStatus = [];
