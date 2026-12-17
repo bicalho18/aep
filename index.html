@@ -213,20 +213,37 @@ label.row > input[type=checkbox] + span{flex:1 1 0;min-width:0}
 .gp-frase{font-size:15px;line-height:1.5;border-left:3px solid var(--ink-3);padding:9px 12px;background:var(--surface-2);border-radius:0 8px 8px 0;margin:0 0 14px}
 .gp-frase.alerta{border-left-color:var(--bad-line);background:var(--bad-bg)}
 .gp-frase.ok{border-left-color:var(--ok-line);background:var(--ok-bg)}
-.gp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.gp-kpi{border:1px solid var(--rule);border-radius:9px;padding:10px 12px;background:var(--surface)}
-.gp-kpi b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
-.gp-kpi span{font-size:12px;color:var(--ink-2)}
-.gp-kpi.zero{opacity:.5}
-.gp-kpi.bad{border-color:var(--bad-line);background:var(--bad-bg)}.gp-kpi.bad b{color:var(--bad-ink)}
-.gp-kpi.warn{border-color:var(--warn-line,var(--rule));background:var(--warn-bg,var(--surface-2))}
+.gq-band{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+.gq{border:1px solid var(--rule);border-radius:10px;padding:11px 13px;background:var(--surface);display:flex;flex-direction:column;gap:3px;min-height:92px}
+.gq-r{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-3);font-weight:700;line-height:1.3}
+.gq b{font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:auto}
+.gq-de{font-size:15px;color:var(--ink-3);font-weight:600}
+.gq-s{font-size:11.5px;color:var(--ink-2);line-height:1.35}
+.gq.destaque{grid-column:span 1;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.gq.bad{border-color:var(--bad-line);background:var(--bad-bg)}.gq.bad b{color:var(--bad-ink)}
+.gq.warn{border-color:var(--warn-line,var(--rule));background:var(--warn-bg,var(--surface-2))}
+.gq.ok b{color:var(--ok-ink,var(--ink))}
+.gq-bar{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin:4px 0 2px}
+.gq-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.gq-bar.mini{width:90px;margin:0 0 3px}
+.gfoco{display:flex;flex-direction:column;gap:7px}
+.gf{display:grid;grid-template-columns:minmax(90px,30%) 1fr 34px;align-items:center;gap:9px}
+.gf-l{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gf-t{display:flex;height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+.gf-t i{display:block;height:100%}
+.gf-t i.ab{background:var(--accent)}.gf-t i.fa{background:var(--ink-3);opacity:.45}
+.gf-n{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.gf-leg{display:flex;gap:14px;margin-top:9px;font-size:11px;color:var(--ink-2)}
+.gf-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.gf-leg i.ab{background:var(--accent)}.gf-leg i.fa{background:var(--ink-3);opacity:.45}
+@media (max-width:1100px){.gq-band{grid-template-columns:repeat(3,1fr)}}
 .gp-t td,.gp-t th{vertical-align:top}
 .gp-t tr.gp-grupo td{background:var(--surface-2);font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-2);padding:6px 10px}
 .gp-t tr.gp-grupo.bad td{background:var(--bad-bg);color:var(--bad-ink)}
 .gp-t tr.gp-grupo.warn td{background:var(--warn-bg,var(--surface-2))}
 .gp-falta{color:var(--bad-ink);font-weight:600}
 .gp-bad{color:var(--bad-ink);font-weight:700}.gp-warn{font-weight:700}
-@media (max-width:720px){.gp-kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:720px){.gq-band{grid-template-columns:repeat(2,1fr)}.gq b{font-size:24px}}
 .taxtab td .taxnum{padding:1px 8px;font-weight:700;font-variant-numeric:tabular-nums}
 .taxuso .fgrupo{border:1px solid var(--rule);border-left:3px solid var(--ok-line,var(--accent));border-radius:7px;padding:8px 10px;background:var(--surface)}
 .taxuso .fgrupo.fora{border-left-color:var(--bad-line,var(--neg))}
@@ -862,7 +879,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.16";
+const VERSAO = "2026.12.17";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -4987,11 +5004,59 @@ function gerLinhas(l, cab, cls){
       <td class="small">${prazo}</td>
       <td class="small mono">${esc(m.sig || "—")}</td></tr>`; }).join("");
 }
+/* Retrato da gerência em números: o que foi planejado, o que virou linha de PGR,
+   o que está estragado, o que está em aberto e onde está concentrado. */
+function gerRetrato(L, P){
+  const ativas = L.filter(ativa), R = dadosRiscos(ativas);
+  const tot = L.length, fe = P.fech.length, canc = L.filter(cancelada).length;
+  const pct = tot ? Math.round((fe + canc) / tot * 100) : 0;
+  const cat = cn => R.cats.find(c => c[0] === cn)?.[1] || 0;
+  const alto = cat("Risco substancial") + cat("Risco intolerável");
+  const desv = P.abertos.filter(m => m.kind === "desv").length;
+  const corr = P.itens.filter(m => m.kind === "corr").length;
+  const semClass = R.X.filter(x => x.r.sit === "lacuna" || (!x.r.cat && !x.r.desvio && !x.r.corr)).length;
+  const areas = {};
+  const bal = k => areas[k] = areas[k] || { nome: k, ab: 0, falta: 0 };
+  L.forEach(a => { if (!fechadaAEP(a) && !cancelada(a)) bal(areaRot(a)).falta++; });
+  P.abertos.forEach(m => bal(areaRot(m.a)).ab++);
+  const foco = Object.values(areas).map(r => ({ ...r, n: r.ab + r.falta })).filter(r => r.n).sort((x, y) => y.n - x.n || y.ab - x.ab).slice(0, 8);
+  return { R, tot, fe, canc, pct, alto, desv, corr, semClass, foco, pgr: R.ok.length, cat };
+}
+const areaRot = a => (a.meta?.area || "").trim() || "Sem área";
+function gerCards(G, P){
+  const card = (rot, val, sub, cls) => `<div class="gq ${cls || ""}"><span class="gq-r">${rot}</span><b>${val}</b><span class="gq-s">${sub}</span></div>`;
+  const barra = `<span class="gq-bar"><i style="width:${G.pct}%"></i></span>`;
+  return `<div class="gq-band">
+    <div class="gq destaque"><span class="gq-r">AEPs do plano</span><b>${G.fe}<span class="gq-de"> de ${G.tot}</span></b>
+      ${barra}<span class="gq-s">${G.pct}% tratadas${G.canc ? ` · ${G.canc} cancelada(s)` : ""}${G.tot - G.fe - G.canc ? ` · faltam ${G.tot - G.fe - G.canc}` : ""}</span></div>
+    ${card("Perigos no inventário", G.pgr, `${G.R.enviados} enviado(s) ao PGR · ${G.R.prontos} a enviar`)}
+    ${card("Risco substancial ou intolerável", G.alto, G.alto ? "exigem ação com prazo" : "nenhum nesta gerência", G.alto ? "bad" : "")}
+    ${card("Desvios de conservação", G.desv, G.desv ? "item estragado a repor ou reparar" : "nada pendente", G.desv ? "warn" : "")}
+    ${card("Ações em aberto", P.abertos.length, `${P.venc.length} vencida(s) · ${P.def.length} sem responsável ou prazo`, P.venc.length ? "bad" : P.def.length ? "warn" : "")}
+    ${card("Já resolvido", G.corr + P.itens.filter(m => !abertaSit(m.sit)).length, `${G.corr} correção(ões) imediata(s) na visita`, "ok")}
+  </div>`;
+}
+function gerGraficos(G){
+  const mx = Math.max(1, ...G.R.cats.map(c => c[1])), mf = Math.max(1, ...G.foco.map(r => r.n));
+  const temRisco = G.R.cats.some(c => c[1]);
+  return `<div class="grid g2" style="gap:14px;margin-bottom:14px;align-items:stretch">
+    <div class="panel"><div class="panel-h"><b>Riscos classificados por nível</b><span class="tiny muted">${G.pgr} linha(s)</span></div><div class="panel-b">
+      ${temRisco ? `<div class="catbars">${G.R.cats.map(([cn, v]) => `<div class="catbar" title="${esc(cn)}: ${v}"><span class="cb-l">${esc(cn.replace("Risco ", ""))}</span><span class="cb-t"><span class="cb-f ${CAT_CLS[cn]}" style="width:${(v / mx * 100).toFixed(1)}%"></span></span><b class="cb-n">${v}</b></div>`).join("")}</div>
+      ${G.semClass ? `<p class="tiny muted" style="margin:8px 0 0">${G.semClass} perigo(s) ainda sem classificação no Inventário.</p>` : ""}`
+      : `<p class="small muted">Nenhum risco classificado nesta gerência ainda.</p>`}</div></div>
+    <div class="panel"><div class="panel-h"><b>Onde precisa de energia</b><span class="tiny muted">por área</span></div><div class="panel-b">
+      ${G.foco.length ? `<div class="gfoco">${G.foco.map(r => `<div class="gf"><span class="gf-l" title="${esc(r.nome)}">${esc(curto(r.nome, 26))}</span>
+        <span class="gf-t">${r.ab ? `<i class="ab" style="width:${(r.ab / mf * 100).toFixed(1)}%" title="${r.ab} ação(ões) em aberto"></i>` : ""}${r.falta ? `<i class="fa" style="width:${(r.falta / mf * 100).toFixed(1)}%" title="${r.falta} AEP(s) a realizar"></i>` : ""}</span>
+        <b class="gf-n">${r.n}</b></div>`).join("")}</div>
+      <div class="gf-leg"><span><i class="ab"></i>ações em aberto</span><span><i class="fa"></i>AEPs a realizar</span></div>`
+      : `<p class="small muted">Nada pendente em nenhuma área desta gerência.</p>`}</div></div>
+  </div>`;
+}
 function gerPainel(L, sel){
   const P = gerPend(L), nome = tituloGer(sel), nFech = P.fech.length;
   const ger = (() => { const M = new Map(); L.forEach(a => { const r = respAEP(a); [r.ger, r.ga].forEach(p => { if (p) M.set(p.id, p); }); });
     return [...M.values()].sort((x, y) => (NIVEL_ORD[x.nivel] ?? 9) - (NIVEL_ORD[y.nivel] ?? 9))[0] || null; })();
-  const kpi = (v, rot, cls) => `<div class="gp-kpi ${v ? (cls || "") : "zero"}"><b>${v}</b><span>${rot}</span></div>`;
+  const G = gerRetrato(L, P);
   const frase = !P.nTot
     ? `<b>Nada pendente com esta gerência.</b> As ${nFech} AEP(s) realizadas estão com as ações encerradas.`
     : [`<b>${P.nTot} pendência(s) com esta gerência.</b>`,
@@ -5004,7 +5069,8 @@ function gerPainel(L, sel){
       <p>${ger ? `${esc(ger.cargo || NIVEL_ROT[ger.nivel])}: <b>${esc(ger.nome)}</b> · ` : ""}${L.length} cargo(s) · ${nFech} AEP(s) realizada(s) · atualizado em ${new Date().toLocaleDateString("pt-BR")}</p></div>
       ${sel.length ? `<button class="btn small" type="button" data-act="gerTodas">Ver todas as gerências</button>` : ""}</div>
     <p class="gp-frase ${P.venc.length ? "alerta" : P.nTot ? "" : "ok"}">${frase}</p>
-    <div class="gp-kpis">${kpi(P.venc.length, "com prazo vencido", "bad")}${kpi(P.def.length, "sem responsável ou prazo", "warn")}${kpi(P.prox.length, "vencem em 30 dias")}${kpi(P.resto.length, "demais em aberto")}</div>
+    ${gerCards(G, P)}
+    ${gerGraficos(G)}
     ${P.abertos.length ? `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><b>O que precisa da gerência</b><span class="tiny muted">${P.abertos.length} ação(ões) em aberto</span></div>
       <div class="tablewrap"><table class="list gp-t"><thead><tr><th>O que fazer</th><th>Onde</th><th>Responsável</th><th>Prazo</th><th>Nº SIG</th></tr></thead><tbody>
       ${gerLinhas(P.venc, "Com prazo vencido", "bad")}${gerLinhas(P.def, "A definir com a área: sem responsável ou sem prazo", "warn")}${gerLinhas(P.prox, "Vencem em até 30 dias")}${gerLinhas(P.resto, "Demais ações em aberto")}
@@ -5021,17 +5087,20 @@ function gerComparativo(){
   const arv = arvoreSetores();
   const linhas = Object.keys(arv).sort((x, y) => x.localeCompare(y, "pt-BR")).map(nome => {
     const L = Object.values(S.aeps).filter(a => setorNome(a) === nome).map(completar);
-    const P = gerPend(L);
-    return { nome, tot: L.length, fech: P.fech.length, venc: P.venc.length, def: P.def.length, ab: P.abertos.length, pend: P.pend.length };
+    const P = gerPend(L), G = gerRetrato(L, P);
+    return { nome, tot: L.length, fech: P.fech.length, venc: P.venc.length, def: P.def.length, ab: P.abertos.length,
+      pend: P.pend.length, pgr: G.pgr, alto: G.alto, desv: G.desv, pct: G.pct };
   }).sort((x, y) => y.venc - x.venc || y.def - x.def || y.ab - x.ab || x.nome.localeCompare(y.nome, "pt-BR"));
   const tv = linhas.reduce((t, r) => t + r.venc, 0), td = linhas.reduce((t, r) => t + r.def, 0);
   return `<div class="gp">
     <p class="gp-frase ${tv ? "alerta" : "ok"}">${tv ? `<b>${tv} ação(ões) com prazo vencido</b> em ${linhas.filter(r => r.venc).length} gerência(s)${td ? `, e ${td} sem responsável ou prazo` : ""}.` : `<b>Nenhuma ação vencida nas gerências.</b>${td ? ` ${td} ainda sem responsável ou prazo.` : ""}`} Escolha a gerência para ver o que é dela.</p>
     <div class="panel"><div class="panel-h"><b>Gerências</b><span class="tiny muted">ordenadas pelo que está vencido</span></div>
-    <div class="tablewrap"><table class="list gp-t"><thead><tr><th>Gerência</th><th class="num">Vencidas</th><th class="num">A definir</th><th class="num">Em aberto</th><th class="num">AEPs realizadas</th><th class="num">A realizar</th></tr></thead><tbody>
+    <div class="tablewrap"><table class="list gp-t"><thead><tr><th>Gerência</th><th style="width:130px">AEPs realizadas</th><th class="num">Perigos no PGR</th><th class="num">Risco alto</th><th class="num">Desvios</th><th class="num">Em aberto</th><th class="num">Vencidas</th><th class="num">A definir</th></tr></thead><tbody>
     ${linhas.map(r => `<tr class="click" data-gerir="${esc(r.nome)}" tabindex="0"><td><b>${esc(r.nome)}</b></td>
-      <td class="num ${r.venc ? "gp-bad" : "faint"}">${r.venc}</td><td class="num ${r.def ? "gp-warn" : "faint"}">${r.def}</td>
-      <td class="num">${r.ab || "—"}</td><td class="num small">${r.fech} de ${r.tot}</td><td class="num ${r.pend ? "" : "faint"}">${r.pend}</td></tr>`).join("")}
+      <td class="small"><span class="gq-bar mini"><i style="width:${r.pct}%"></i></span>${r.fech} de ${r.tot}</td>
+      <td class="num ${r.pgr ? "" : "faint"}">${r.pgr}</td><td class="num ${r.alto ? "gp-bad" : "faint"}">${r.alto}</td>
+      <td class="num ${r.desv ? "gp-warn" : "faint"}">${r.desv}</td><td class="num">${r.ab || "—"}</td>
+      <td class="num ${r.venc ? "gp-bad" : "faint"}">${r.venc}</td><td class="num ${r.def ? "gp-warn" : "faint"}">${r.def}</td></tr>`).join("")}
     </tbody></table></div></div></div>`;
 }
 function gerCorpo(){
