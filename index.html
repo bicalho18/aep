@@ -879,7 +879,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.17";
+const VERSAO = "2026.12.18";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1099,6 +1099,14 @@ const INCLUSAO_071226 = {
     { cargo: "Topógrafo", sumaria: "Executar as atividades de topografia para atender aos diversos setores da unidade, bem como manipular e checar, com o auxílio de programa computacional específico, os dados coletados em campo, bem como executar marcações e análises topográficas na superfície para desenvolver as atividades mineiras, pesquisas geológicas e de exploração de minério." }
   ]
 };
+/* 18/12/2026: inclusão de cargo no PCMSO (EG 1600132), pelo mesmo caminho da inclusão de 07/12. */
+const INCLUSAO_181226 = {
+  em: "2026-12-18", mes: "2027-07", setor: "Centro de Monitoramento", area: "Centro de Monitoramento", eg: "1600132",
+  motivo: "Cargo incluído no PCMSO em 18/12/2026 (EG 1600132), depois da aprovação do plano PLA202609SA20-30 no SIG. A inclusão foi encaminhada por e-mail pela área responsável, com a descrição de atividades do cargo. A avaliação foi programada para o último mês do plano e não altera a quantidade planejada nem a atendida de nenhum mês.",
+  cargos: [
+    { cargo: "Engenheiro Geotécnico de Barragem Sênior", sumaria: "Realizar inspeções visuais e monitorar instrumentos e estruturas geotécnicas e hidrogeológicas, analisar e interpretar a sistemática dos resultados e operação de sistemas integradores, acompanhar a disposição de rejeitos e estéreis de forma autônoma, direcionar manutenção das estruturas e atividades sem impactos operacionais." }
+  ]
+};
 async function aplicarAjustes(){
   if (!S.carregado || !S.ajLidos || !S.db || S.ajRodando) return; S.ajRodando = true;
   const feitos = { ...(S.ajustes || {}) }, agora = new Date().toISOString(), docs = new Set(), cls = new Set();
@@ -1128,8 +1136,8 @@ async function aplicarAjustes(){
     a.perigos = a.perigos.filter(x => x.id !== h0.id); a.classif = { ...(S.aeps[a.id].classif || {}) }; delete a.classif.R02;
     if (sb){ a.copsoq = a.copsoq || {}; a.copsoq.dominios = a.copsoq.dominios || {}; const dd = a.copsoq.dominios[sb.dom] = { ...(a.copsoq.dominios[sb.dom] || {}) }; dd.dec = { ...(dd.dec || {}), [sid]: "nao" }; }
     revisao(a); S.aeps[a.id] = a; docs.add(a.id); });
-  passo("inclusao-pcmso-071226", () => {
-    const I = INCLUSAO_071226;
+  /* Cargo que entra depois do plano aprovado: AEP no fim do plano e fora da meta, com a justificativa dentro dela. */
+  const incluirCargos = I => {
     const existe = c => Object.values(S.aeps).some(a => norm(a.meta?.cargo || "") === norm(c) && norm(a.meta?.setor || "") === norm(I.setor));
     let criou = 0;
     I.cargos.forEach(c => { if (existe(c.cargo)) return;
@@ -1142,9 +1150,10 @@ async function aplicarAjustes(){
       S.aeps[a.id] = a; docs.add(a.id);
       S.plano = { ...S.plano, [a.numero]: I.mes }; S.planoDirty = true;
       criou++; });
-    if (!criou) return;
-    setTimeout(salvarPlano, 0);
-  });
+    if (criou) setTimeout(salvarPlano, 0);
+  };
+  passo("inclusao-pcmso-071226", () => incluirCargos(INCLUSAO_071226));
+  passo("inclusao-pcmso-181226", () => incluirCargos(INCLUSAO_181226));
   let falhou = 0;
   for (const id of docs){ try { await gravarAEPLote(id, S.aeps[id]); } catch(_){ falhou++; } cls.delete(id); }
   if (falhou){ S.ajRodando = false; toast("Um ajuste automático não foi gravado. Recarregue a página para ele rodar de novo."); return; }
