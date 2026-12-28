@@ -1242,7 +1242,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.28c";
+const VERSAO = "2026.12.28d";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -2942,17 +2942,20 @@ const foraMetaTxt = a => foraMeta(a) ? String(a.foraMeta.motivo).trim() : "";
    A meta é uma lista de avaliações, contadas uma a uma:
    1. toda AEP realizada ou em andamento conta, com o nome dela, mesmo que o cargo se repita em outra área ou equipamento
       e mesmo que o nome não esteja na planilha do RH;
-   2. cargo do efetivo do RH que ainda não tem AEP feita nem começada conta uma vez;
-   3. AEP não iniciada que o profissional mandou contar separada (config/grupos.conta) conta também.
+   2. toda AEP não iniciada de cargo com gente no RH conta também, uma a uma: nível (I, II, III) e área não juntam nada;
+   3. só o profissional junta: a AEP juntada com outra (config/grupos.junta) deixa de contar enquanto não for começada;
+   4. AEP não iniciada de cargo sem ninguém no RH não conta, a não ser cargo novo ou marcada para contar (config/grupos.conta).
    Mês: o que foi concluído até 28/12/2026 fica no mês em que já estava contado (set a dez/26); daí em diante, vale o mês
    em que o documento foi fechado. Nenhuma AEP que falta tem mês marcado.
-   Planejado: set a nov/26 é o que foi realizado; o restante foi dividido por igual de dez/26 a jul/27. */
-const META_CORTE = "2026-12-28", META_INI = "2026-12";
+   Planejado: set a nov/26 é o que foi realizado; dez/26 é 14; o restante foi dividido por igual de jan a jul/27. */
+const META_CORTE = "2026-12-28", META_INI = "2026-12", META_DEZ = 14, META_LIVRE = "2027-01";
 const feitaAEP = a => a.status === "concluida" || a.status === "revisao";
 const andAEP = a => a.status === "andamento" || a.status === "em_andamento";
 /* Cargo novo, criado depois do plano: conta na meta com o nome da AEP, mesmo que ainda não tenha ninguém no RH. */
 const cargoNovo = a => !!(a && a.cargoNovo);
 const contaSozinha = a => cargoNovo(a) || ((S.grupos || {}).conta || []).includes(a.id);
+/* Com qual AEP esta foi juntada. Se a outra sumir ou for cancelada, a junção deixa de valer. */
+const juntaCom = a => { const b = S.aeps[((S.grupos || {}).junta || {})[a.id]]; return b && b.id !== a.id && !cancelada(b) ? b : null; };
 function mesMeta(a){
   if (!feitaAEP(a)) return "";
   const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], c = dataConcl(a), p = mesPlan(a);
@@ -2961,25 +2964,22 @@ function mesMeta(a){
 }
 function itensMeta(){
   const porG = {}, out = [];
-  Object.values(S.aeps).slice().sort((x, y) => idNum(x) - idNum(y)).forEach(a => {
-    const g = grupoDaAEP(a); if (g) (porG[g.id] = porG[g.id] || []).push(a);
+  const T = Object.values(S.aeps).slice().sort((x, y) => idNum(x) - idNum(y)).map(a => ({ a, g: grupoDaAEP(a) }));
+  T.forEach(({ a, g }) => { if (g) (porG[g.id] = porG[g.id] || []).push(a); });
+  /* AEP aberta pelo próprio sistema para cargo que não tinha nenhuma: só conta se o cargo continua sem outra. */
+  const sobra = (a, g) => a.efetivo && !cargoNovo(a) && g && porG[g.id].some(b => b !== a && !b.efetivo && !cancelada(b) && !foraMeta(b));
+  T.forEach(({ a, g }) => {
     if (foraMeta(a) || cancelada(a)) return;
     if (feitaAEP(a)) out.push({ a, g, sit: "feito", mes: mesMeta(a) });
     else if (andAEP(a)) out.push({ a, g, sit: "andamento", mes: "" });
-    else if (contaSozinha(a)) out.push({ a, g, sit: "aberta", mes: "", sozinha: true });
+    else if (!juntaCom(a) && !sobra(a, g) && (g || contaSozinha(a))) out.push({ a, g, sit: "aberta", mes: "" });
   });
-  gruposEf().forEach(g => {
-    const L = porG[g.id] || [], V = L.filter(a => !foraMeta(a));
-    if (V.some(a => feitaAEP(a) || andAEP(a))) return;
-    const ab = V.filter(a => !cancelada(a) && !contaSozinha(a));
-    if (ab.length) out.push({ a: ab[0], g, sit: "aberta", mes: "" });
-    else if (!L.length) out.push({ a: null, g, sit: "sem", mes: "" });
-  });
+  gruposEf().forEach(g => { if (!(porG[g.id] || []).length) out.push({ a: null, g, sit: "sem", mes: "" }); });
   return out;
 }
 /* Quantidade planejada de cada mês. O que já passou fica guardado em config/grupos.plano e não muda mais;
-   se a meta subir ou descer, a diferença é dividida entre o mês atual e os que faltam. */
-function planoMeta(total, real, base){
+   se a meta subir ou descer, a diferença é dividida entre o mês atual e os que faltam (a partir de jan/27). */
+function planoMeta(total, real, base, parcial){
   const meses = mesesPlano(), hoje = hojeISO().slice(0, 7), soma = P => meses.reduce((t, m) => t + P[m], 0);
   const espalhar = (P, de) => {
     let livres = meses.filter(m => m >= de); if (!livres.length) livres = meses.slice(-1);
@@ -2987,10 +2987,14 @@ function planoMeta(total, real, base){
     livres.forEach((m, i) => { P[m] = Math.floor(resto / livres.length) + (i < resto % livres.length ? 1 : 0); });
     return P;
   };
-  if (!base || !meses.every(m => typeof base[m] === "number"))
-    return espalhar(Object.fromEntries(meses.map(m => [m, m < META_INI ? (real[m] || 0) : 0])), META_INI);
+  if (!base || !meses.every(m => typeof base[m] === "number")){
+    const P = Object.fromEntries(meses.map(m => [m, m < META_INI ? (real[m] || 0) : 0])), resto = Math.max(0, total - soma(P));
+    /* Com filtro de gerência não há número pactuado para dezembro: vale a parte proporcional, nunca menos que o já feito. */
+    P[META_INI] = Math.min(resto, parcial ? Math.max(real[META_INI] || 0, Math.round(resto * META_DEZ / Math.max(1, parcial))) : META_DEZ);
+    return espalhar(P, META_LIVRE);
+  }
   const P = Object.fromEntries(meses.map(m => [m, base[m]]));
-  return soma(P) === total ? P : espalhar(P, hoje > META_INI ? hoje : META_INI);
+  return soma(P) === total ? P : espalhar(P, hoje > META_LIVRE ? hoje : META_LIVRE);
 }
 function dadosMeta(L0){
   const todas = L0.length === Object.values(S.aeps).length, ids = new Set(L0.map(a => a.id)), tudo = itensMeta();
@@ -3000,7 +3004,7 @@ function dadosMeta(L0){
   const atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
   const real = Object.fromEntries(meses.map(m => [m, 0])), lista = Object.fromEntries(meses.map(m => [m, []])), conta = {};
   itens.forEach(x => { if (x.sit === "feito"){ real[x.mes]++; lista[x.mes].push(x.a); conta[x.a.id] = x.mes; } });
-  const total = itens.length, plan = planoMeta(total, real, todas ? (S.grupos || {}).plano : null);
+  const total = itens.length, antes = tudo.filter(x => x.mes && x.mes < META_INI).length, plan = planoMeta(total, real, todas ? (S.grupos || {}).plano : null, todas ? 0 : tudo.length - antes);
   let pa = 0, ra = 0;
   const acum = meses.map(m => { pa += plan[m]; ra += real[m]; return { m, p: plan[m], c: real[m], pa, ca: ra }; });
   const n = st => itens.filter(x => x.sit === st).length, feitas = n("feito"), faltam = total - feitas;
@@ -3019,9 +3023,9 @@ function txtMeta(a, D){
   if (foraMeta(a)) return "fora da meta";
   const x = D.porId[a.id];
   if (x) return x.sit === "feito" ? `conta em ${mesRot(x.mes)}` : x.sit === "andamento" ? "conta quando fechar" : "falta fazer";
+  const j = juntaCom(a); if (j) return `junta com a ${j.numero}`;
   const g = grupoDaAEP(a); if (!g) return "cargo sem ninguém no RH";
-  const r = D.repG[g.id];
-  return !r ? "não conta" : r.sit === "aberta" ? `conta junto com a ${r.a.numero}` : `cargo já coberto pela ${r.a.numero}`;
+  const r = D.repG[g.id]; return r ? `mesmo cargo da ${r.a.numero}` : "não conta";
 }
 /* Guarda a quantidade planejada de cada mês, para o mês que passou não mudar mais. Só grava com tudo já lido. */
 let PLANO_META_T = null;
@@ -3216,7 +3220,7 @@ function tabelaMesesHTML(D, mes){
     ${linha("Planejado somando os meses", x => x.pa, "sep")}
     ${linha("Realizado somando os meses", x => vazio(x) ? "" : x.ca)}
   </tbody></table>
-  <p class="s">Meta replanejada em 28/12/2026, com base nos cargos que têm pessoas trabalhando na planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}. As AEPs já realizadas ou em andamento contam uma a uma, e cada cargo ainda não avaliado conta uma vez. Entram também os cargos novos, criados depois do plano, mesmo que ainda não tenham ninguém. De setembro a novembro de 2026 o planejado é igual ao realizado, porque o restante foi redistribuído de dezembro de 2026 a julho de 2027. As AEPs concluídas até 28/12/2026 ficam no mês em que já estavam contadas; as seguintes contam no mês em que o documento foi concluído.</p>`;
+  <p class="s">Meta replanejada em 28/12/2026, com base nos cargos que têm pessoas trabalhando na planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}. Cada AEP conta uma vez. As já realizadas ou em andamento continuam na meta, e saem as ainda não iniciadas de cargo sem ninguém trabalhando. Entram também os cargos novos, criados depois do plano, mesmo que ainda não tenham ninguém. De setembro a novembro de 2026 o planejado é igual ao realizado, porque o restante foi redistribuído: 14 em dezembro de 2026 e o saldo dividido de janeiro a julho de 2027. As AEPs concluídas até 28/12/2026 ficam no mês em que já estavam contadas; as seguintes contam no mês em que o documento foi concluído.</p>`;
 }
 
 /* Justificativa das AEPs fora da meta, no mesmo PDF: elas aparecem no plano e no inventário,
@@ -3236,7 +3240,7 @@ const P_LISTAS = [
   ["todas", "Todas", "a lista inteira, com os outros filtros"],
   ["concluidas", "Realizadas na meta", "já fechadas; escolha o mês ao lado"],
   ["faltam", "Faltam para a meta", "em andamento ou a iniciar, uma por avaliação que falta"],
-  ["naocontam", "Não contam na meta", "cargo já coberto por outra AEP ou sem ninguém no RH"]
+  ["naocontam", "Não contam na meta", "juntadas com outra AEP ou de cargo sem ninguém no RH"]
 ];
 const rotPlano = t => (P_LISTAS.find(x => x[0] === t) || P_LISTAS[0])[1];
 const mesesRecorte = (D, t) => t === "faltam" || t === "naocontam" ? [] : (Array.isArray(S.pMeses) && S.pMeses.length ? S.pMeses.slice().sort() : []);
@@ -4109,21 +4113,20 @@ async function gerarPDFTax(){
 }
 
 /* ---------------- CARGOS ----------------
-   A meta mora aqui: um cargo do efetivo, uma avaliação. O que a tela permite mexer é o agrupamento,
-   porque planejar é uma coisa e fazer é outra: às vezes o Motorista I e o II fazem a mesma coisa e
-   uma AEP cobre os dois, às vezes fazem coisas diferentes e cada um precisa da sua. */
+   Cada cargo do RH com as AEPs dele. Nada é juntado sozinho: quem viu na prática que duas fazem a mesma coisa junta aqui,
+   AEP por AEP, e pode separar de novo quando quiser. */
 const CARGO_SIT = { feito: ["Realizado", "done"], andamento: ["Em andamento", "draft"], aberta: ["Falta fazer", ""],
   cancelada: ["Só cancelada", "fora"], sem: ["Sem AEP", "fora"] };
 const CARGO_FILT = [["todos", "Todos"], ["sem", "Sem AEP"], ["aberta", "Falta fazer"],
-  ["andamento", "Em andamento"], ["feito", "Realizados"], ["mexidos", "Agrupamento mexido"]];
+  ["andamento", "Em andamento"], ["feito", "Realizados"], ["juntas", "Com AEP juntada"]];
 function vCargos(){
   const C = dadosCargos(), itens = cargoItens(C);
   const cnt = st => C.itens.filter(x => x.sit === st).length;
-  const opf = (k, r) => { const n = k === "todos" ? C.itens.length : k === "mexidos" ? C.itens.filter(x => x.g.sep || x.g.jun).length : cnt(k);
+  const opf = (k, r) => { const n = k === "todos" ? C.itens.length : k === "juntas" ? C.itens.filter(x => x.aeps.some(juntaCom)).length : cnt(k);
     return `<option value="${k}"${S.fCargo === k ? " selected" : ""}>${r} (${n})</option>`; };
   return `<div class="pagehead"><div><h1>Cargos</h1>
-      <p class="sub">A meta é de <b>${C.total}</b> avaliações. O que já foi feito ou começado conta uma a uma. Do que falta, conta uma por cargo com gente trabalhando, pela planilha do RH de ${esc(fmtData(EFETIVO.em))} (${EFETIVO.pessoas} pessoas).</p></div></div>
-  <div class="stats"><div class="stat"><b>${C.total}</b><span>Meta</span></div><div class="stat"><b>${C.feitos}</b><span>Realizadas</span></div><div class="stat"><b>${C.andamento}</b><span>Em andamento</span></div><div class="stat"><b>${C.abertas}</b><span>Cargos que faltam</span></div></div>
+      <p class="sub">A meta é de <b>${C.total}</b> avaliações. Cada AEP conta uma, nos cargos com gente trabalhando pela planilha do RH de ${esc(fmtData(EFETIVO.em))} (${EFETIVO.pessoas} pessoas). Se na prática duas fazem a mesma coisa, use <b>Juntar</b>.</p></div></div>
+  <div class="stats"><div class="stat"><b>${C.total}</b><span>Meta</span></div><div class="stat"><b>${C.feitos}</b><span>Realizadas</span></div><div class="stat"><b>${C.andamento}</b><span>Em andamento</span></div><div class="stat"><b>${C.abertas}</b><span>Faltam fazer</span></div></div>
   <div class="panel" style="margin:12px 0"><div class="panel-b">
     <div class="melfilt">
       <select data-cargof="fCargo" aria-label="Situação do cargo">${CARGO_FILT.map(([k, r]) => opf(k, r)).join("")}</select>
@@ -4141,56 +4144,36 @@ function vCargoLista(itens, D){
 function cargoItens(C){
   const q = norm(S.qCargo || "");
   return C.itens.filter(x => {
-    if (S.fCargo === "mexidos") { if (!x.g.sep && !x.g.jun) return false; }
+    if (S.fCargo === "juntas") { if (!x.aeps.some(juntaCom)) return false; }
     else if (S.fCargo !== "todos" && x.sit !== S.fCargo) return false;
     if (!q) return true;
     return norm(x.g.n + " " + x.g.e + " " + x.g.c.map(c => c[0]).join(" ") + " " + x.aeps.map(a => a.numero + " " + (a.meta?.cargo || "")).join(" ")).includes(q);
   });
 }
-/* Uma linha por AEP: situação, como conta na meta e, na que ainda não começou, o botão de contar separada. */
+/* Uma linha por AEP: situação, como conta na meta e, na que ainda não começou, o botão de juntar ou separar. */
 function vCargoAEP(a, D){
-  const st = a.status || "nao_iniciada", x = D.porId[a.id], sep = contaSozinha(a);
-  const bt = st !== "nao_iniciada" || foraMeta(a) || cargoNovo(a) ? "" : sep ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Não contar separada</button>`
-    : !x ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Contar separada</button>` : "";
-  return `<div class="crga"><button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}
-    <span class="crgx">${esc((a.meta?.cargo || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</span><span class="tiny ${x ? "" : "faint"}">${esc(txtMeta(a, D))}</span>${bt}</div>`;
+  const st = a.status || "nao_iniciada", x = D.porId[a.id], j = juntaCom(a), id = esc(a.id), bot = (act, t) => `<button type="button" class="btn small ghost" data-act="${act}" data-id="${id}">${t}</button>`;
+  const bt = st !== "nao_iniciada" || foraMeta(a) ? "" : j ? bot("grSepara", "Separar")
+    : semEfetivo(a) && !cargoNovo(a) ? bot("grConta", x ? "Não contar na meta" : "Contar na meta")
+    : x && S.grJun !== a.id ? bot("grJunAbre", "Juntar") : "";
+  return `<div class="crga"><button type="button" class="btn small" data-open="${id}">${esc(a.numero)}</button><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}
+    <span class="crgx">${esc((a.meta?.cargo || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</span><span class="tiny ${x ? "" : "faint"}">${esc(txtMeta(a, D))}</span>${bt}</div>${S.grJun === a.id && x ? vJuntar(a) : ""}`;
+}
+/* Escolha da AEP que vai cobrir esta: primeiro as do mesmo cargo no RH, depois as outras. */
+function vJuntar(a){
+  const g = grupoDaAEP(a), T = Object.values(S.aeps).filter(b => b.id !== a.id && !cancelada(b) && !juntaCom(b)).sort((p, q) => idNum(p) - idNum(q));
+  const op = b => `<option value="${esc(b.id)}">${esc(b.numero)} · ${esc((b.meta?.cargo || "").trim())}${b.meta?.area ? ` · ${esc(b.meta.area.trim())}` : ""}</option>`;
+  const mesmo = b => { const h = grupoDaAEP(b); return !!(g && h && g.id === h.id); }, A = T.filter(mesmo), B = T.filter(b => !mesmo(b));
+  return `<div class="crgacao"><label class="f"><span>Juntar a ${esc(a.numero)} com qual AEP?</span><select id="grjun"><option value="">escolher…</option>${A.length ? `<optgroup label="Mesmo cargo no RH">${A.map(op).join("")}</optgroup>` : ""}<optgroup label="Outros cargos">${B.map(op).join("")}</optgroup></select></label>
+    <p class="tiny muted">A ${esc(a.numero)} deixa de contar e a meta passa de ${metaTotal()} para ${metaTotal() - 1}. Ela não é apagada, e dá para separar depois.</p>
+    <div class="row" style="gap:8px"><button class="btn small" type="button" data-act="grJunta" data-id="${esc(a.id)}">Juntar</button><button class="btn small ghost" type="button" data-act="grJunAbre" data-id="">Cancelar</button></div></div>`;
 }
 function vCargoItem(x, D){
-  const g = x.g, [rot, cls] = CARGO_SIT[x.sit] || ["", ""], ab = S.grAberto === g.id;
+  const g = x.g, [rot, cls] = CARGO_SIT[x.sit] || ["", ""];
   const niveis = g.c.map(([c, p]) => `${esc(c)} <span class="faint">(${p})</span>`).join(" · ");
-  const aeps = x.aeps.length ? x.aeps.map(a => vCargoAEP(a, D)).join("")
-    : `<span class="faint">nenhuma AEP aberta para este cargo</span>`;
-  return `<div class="crg${ab ? " ab" : ""}">
-    <div><div class="crgn">${esc(g.n)} <span class="chip ${cls}">${rot}</span>${g.sep ? ` <span class="chip">separado</span>` : ""}${g.jun ? ` <span class="chip">juntado</span>` : ""}</div>
-      ${g.e ? `<div class="crge">${esc(g.e)}</div>` : ""}
-      <div class="crge">${g.p} pessoa(s) · ${niveis}${x.n > 1 ? ` · <b>conta ${x.n} na meta</b>` : ""}</div>
-      <div class="crge" style="margin-top:4px">${aeps}</div>
-      ${ab ? vCargoAcoes(x) : ""}</div>
-    <div><button class="btn small" type="button" data-act="grAbrir" data-id="${esc(g.id)}">${ab ? "Fechar" : "Agrupamento"}</button></div>
-  </div>`;
-}
-/* Quanto a meta ficaria se o cargo fosse separado por nível, pela mesma conta, sem gravar nada. */
-function metaSeSeparar(g){
-  const ant = S.grupos; S.grupos = { ...(ant || {}), sep: [...((ant || {}).sep || []), EF_GRUPOS[g.base].n] }; limparGrupos();
-  const n = metaTotal(); S.grupos = ant; limparGrupos(); return n;
-}
-/* Separar quebra o grupo em um por nível e a meta sobe. Juntar funde dois e a meta cai. Os dois ficam registrados. */
-function vCargoAcoes(x){
-  const g = x.g, aj = S.grupos || {}, outros = gruposEf().filter(o => o.id !== g.id);
-  const base = g.sep ? EF_GRUPOS[g.base] : null;
-  return `<div class="crgacao">
-    ${g.jun ? `<p class="tiny">Este cargo foi juntado com outro. ${esc((aj.motivo || {})["jun:" + g.id] || "")}</p>
-        <button class="btn small" type="button" data-act="grDesfazer" data-k="jun:${esc(g.id)}">Desfazer a junção</button>`
-      : g.sep ? `<p class="tiny">O grupo <b>${esc(base ? base.n : "")}</b> está separado por nível. ${esc((aj.motivo || {})["sep:" + (base ? base.n : "")] || "")}</p>
-        <button class="btn small" type="button" data-act="grDesfazer" data-k="sep:${esc(base ? base.n : "")}">Voltar a contar como um cargo só</button>`
-      : g.c.length > 1 ? `<p class="tiny">No efetivo este cargo tem ${g.c.length} níveis e conta como um só. Se as atividades forem diferentes, separe: a meta passa de ${metaTotal()} para ${metaSeSeparar(g)}.</p>
-        <label class="f"><span>Por que separar</span><input type="text" id="grmot" placeholder="ex.: o I opera em frente de lavra e o II só em pátio" value=""></label>
-        <button class="btn small" type="button" data-act="grSeparar" data-id="${esc(g.id)}">Separar por nível</button>`
-      : `<p class="tiny">Este cargo tem um nível só no efetivo, então não há o que separar.</p>`}
-    ${!g.jun ? `<div class="crgjun"><label class="f"><span>Juntar com outro cargo</span><select id="grjun"><option value="">escolher…</option>${outros.map(o => `<option value="${esc(o.id)}">${esc(o.n)}${o.e ? " · " + esc(o.e) : ""}</option>`).join("")}</select></label>
-      <label class="f"><span>Por que juntar</span><input type="text" id="grmotj" placeholder="ex.: fazem a mesma atividade no mesmo posto"></label>
-      <button class="btn small" type="button" data-act="grJuntar" data-id="${esc(g.id)}">Juntar</button></div>` : ""}
-  </div>`;
+  return `<div class="crg"><div><div class="crgn">${esc(g.n)} <span class="chip ${cls}">${rot}</span></div>
+      <div class="crge">${g.p} pessoa(s) · ${niveis}${x.aeps.length > 1 ? ` · <b>conta ${x.n} na meta</b>` : ""}</div>
+      <div class="crge" style="margin-top:4px">${x.aeps.length ? x.aeps.map(a => vCargoAEP(a, D)).join("") : `<span class="faint">nenhuma AEP aberta para este cargo</span>`}</div></div></div>`;
 }
 /* As AEPs de cargo que não tem mais ninguém trabalhando: saem da meta e ficam guardadas com o motivo. */
 function vCargosFora(C){
@@ -5982,7 +5965,7 @@ function linhasNaoConta(D){
   return Object.values(S.aeps).filter(a => !D.porId[a.id]).sort((p, q) => idNum(p) - idNum(q)).map(a0 => { const a = completar(a0), g = grupoDaAEP(a), r = g && D.repG[g.id];
     const mot = cancelada(a) ? `Cancelada: ${a.cancel?.motivo || ""}${a.cancel?.obs ? ` (${a.cancel.obs})` : ""}` : foraMeta(a) ? foraMetaTxt(a)
       : !g ? `Cargo sem ninguém trabalhando na planilha de efetivo do RH de ${fmtData(EFETIVO.em)}`
-      : r ? `Mesmo cargo do RH da ${r.a.numero}, que já está na meta` : "Cargo sem avaliação prevista";
+      : juntaCom(a) ? `Juntada com a ${juntaCom(a).numero}` : r ? `Mesmo cargo da ${r.a.numero}` : "Cargo sem avaliação prevista";
     return [...baseLinhaSIG(a), mot]; });
 }
 async function exportarPlanoSIG(){
@@ -6459,28 +6442,17 @@ document.addEventListener("click", async e => {
     case "grConta": { const id = btn.dataset.id, aj = clone(S.grupos || {}), tem = (aj.conta || []).includes(id);
       aj.conta = tem ? aj.conta.filter(x => x !== id) : [...(aj.conta || []), id];
       S.grupos = aj; await salvarGrupos(); agendarPlanoMeta(); render();
-      toast(`${S.aeps[id]?.numero || "AEP"} ${tem ? "voltou a contar junto" : "conta separada"}. A meta passou para ${metaTotal()}.`); break; }
-    case "grAbrir": S.grAberto = S.grAberto === btn.dataset.id ? "" : btn.dataset.id; render(); break;
-    case "grSeparar": { const g = gruposEf().find(x => x.id === btn.dataset.id); if (!g) break;
-      const mot = ($("#grmot") || {}).value || "", aj = clone(S.grupos || {});
-      aj.sep = [...new Set([...(aj.sep || []), EF_GRUPOS[g.base].n])];
-      aj.motivo = { ...(aj.motivo || {}), ["sep:" + EF_GRUPOS[g.base].n]: mot.trim() };
-      aj.em = { ...(aj.em || {}), ["sep:" + EF_GRUPOS[g.base].n]: new Date().toISOString() };
-      S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
-      toast(`${EF_GRUPOS[g.base].n} separado por nível. A meta passou para ${metaTotal()}.`); break; }
-    case "grJuntar": { const alvo = ($("#grjun") || {}).value || ""; if (!alvo){ toast("Escolha com qual cargo juntar."); break; }
-      const mot = ($("#grmotj") || {}).value || "", aj = clone(S.grupos || {}), par = [btn.dataset.id, alvo];
-      aj.jun = [...(aj.jun || []), par];
-      aj.motivo = { ...(aj.motivo || {}), ["jun:" + par.join("+")]: mot.trim() };
-      aj.em = { ...(aj.em || {}), ["jun:" + par.join("+")]: new Date().toISOString() };
-      S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
-      toast(`Cargos juntados. A meta passou para ${metaTotal()}.`); break; }
-    case "grDesfazer": { const [tipo, chave] = String(btn.dataset.k || "").split(/:(.+)/); const aj = clone(S.grupos || {});
-      if (tipo === "sep") aj.sep = (aj.sep || []).filter(x => x !== chave);
-      else aj.jun = (aj.jun || []).filter(x => x.join("+") !== chave);
-      delete (aj.motivo || {})[btn.dataset.k]; delete (aj.em || {})[btn.dataset.k];
-      S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
-      toast(`Agrupamento desfeito. A meta passou para ${metaTotal()}.`); break; }
+      toast(`${S.aeps[id]?.numero || "AEP"} ${tem ? "saiu da meta" : "entrou na meta"}. A meta passou para ${metaTotal()}.`); break; }
+    case "grJunAbre": S.grJun = btn.dataset.id || ""; render(); break;
+    case "grJunta": { const id = btn.dataset.id, alvo = ($("#grjun") || {}).value || ""; if (!alvo){ toast("Escolha com qual AEP juntar."); break; }
+      const aj = clone(S.grupos || {}); aj.junta = { ...(aj.junta || {}), [id]: alvo };
+      /* quem estava juntada com esta passa para a mesma AEP, para ninguém ficar pendurada numa que não conta */
+      Object.keys(aj.junta).forEach(k => { if (aj.junta[k] === id) aj.junta[k] = alvo; });
+      S.grupos = aj; S.grJun = ""; await salvarGrupos(); agendarPlanoMeta(); render();
+      toast(`${S.aeps[id]?.numero} juntada com a ${S.aeps[alvo]?.numero}. A meta passou para ${metaTotal()}.`); break; }
+    case "grSepara": { const id = btn.dataset.id, aj = clone(S.grupos || {}); aj.junta = { ...(aj.junta || {}) }; delete aj.junta[id];
+      S.grupos = aj; await salvarGrupos(); agendarPlanoMeta(); render();
+      toast(`${S.aeps[id]?.numero} separada. A meta passou para ${metaTotal()}.`); break; }
     case "planoSIG": await exportarPlanoSIG(); break;
     case "cancelConfirm": S.confirm = null; rerender(); break;
     case "delAEP": S.confirm = "delAEP"; renderTitulo(); break;
