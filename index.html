@@ -443,6 +443,8 @@ details.panel[open]>summary b::before{content:"▾ "}
 .crgrid .crg.ab{border-color:var(--accent)}
 .crg .crgn{font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .crg .crge{color:var(--ink-2);font-size:12.5px;margin-top:2px}
+.crga{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.crga .crgx{font-size:12.5px;color:var(--ink-2)}
 .crg .crgacao{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
 .crg .crgacao .f{margin:8px 0}
 .crg .crgjun{margin-top:10px;padding-top:10px;border-top:1px dashed var(--rule)}
@@ -1239,7 +1241,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.28";
+const VERSAO = "2026.12.28b";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -2271,13 +2273,13 @@ async function iniciar(){
     else if (S.view === "home") atualizarHome(); else if (S.view === "pendencias" || S.view === "gerencia") render();
     if (S.view === "aep") { renderBanner(); if (S.step === 3) renderStep(); }
   }, () => {});
-  db.doc("config/plano").onSnapshot(d => { if (S.planoDirty) return; S.plano = d.exists ? (d.data().mes || {}) : {}; S.planoConta = d.exists ? (d.data().conta || {}) : {}; S.planoTeams = d.exists ? (d.data().teams || {}) : {}; S.planoRem = d.exists ? (d.data().remanejo || []) : []; if (S.view === "home") render(); }, () => {});
+  db.doc("config/plano").onSnapshot(d => { S.planoLido = true; agendarPlanoMeta(); if (S.planoDirty) return; S.plano = d.exists ? (d.data().mes || {}) : {}; S.planoConta = d.exists ? (d.data().conta || {}) : {}; S.planoTeams = d.exists ? (d.data().teams || {}) : {}; S.planoRem = d.exists ? (d.data().remanejo || []) : []; if (S.view === "home") render(); }, () => {});
   db.doc("config/melhorias").onSnapshot(d => { if (S.melDirty) return; S.melhorias = d.exists ? (d.data().itens || {}) : {}; S.melCarregado = true; setTimeout(aplicarPreSIG, 0);
     if (S.view === "melhorias") atualizarMelhorias(); const m = $("#melaep"); if (m && S.draft) m.innerHTML = vMelItensAEP(S.draft); }, () => {});
   db.doc("config/pgrAnterior").onSnapshot(d => { if (S.pgrAntDirty) return; S.pgrAnt = d.exists ? (d.data().decisoes || {}) : {}; AVISO_CACHE = new WeakMap();
     if (S.view === "pgrant") render(); else if (S.view === "home") atualizarHome(); }, () => {});
-  db.doc("config/ajustes").onSnapshot(d => { S.ajustes = d.exists ? (d.data().feitos || {}) : {}; S.ajLidos = true; setTimeout(aplicarAjustes, 0); }, () => {});
-  db.doc("config/grupos").onSnapshot(d => { S.grupos = d.exists ? (d.data() || {}) : {}; S.grLidos = true; limparGrupos();
+  db.doc("config/ajustes").onSnapshot(d => { S.ajustes = d.exists ? (d.data().feitos || {}) : {}; S.ajLidos = true; setTimeout(aplicarAjustes, 0); agendarPlanoMeta(); }, () => {});
+  db.doc("config/grupos").onSnapshot(d => { S.grupos = d.exists ? (d.data() || {}) : {}; S.grLidos = true; limparGrupos(); agendarPlanoMeta();
     if (S.view === "cargos" || S.view === "home" || S.view === "meta") render(); }, () => { S.grLidos = true; });
   db.doc("config/fontes").onSnapshot(d => { S.fontesProprias = d.exists ? (d.data().proprias || {}) : {}; AVISO_CACHE = new WeakMap(); if (S.view === "home") atualizarHome(); }, () => {});
   db.doc("config/unidade").onSnapshot(d => { S.config = d.exists ? d.data() : {}; if (S.view === "config" && !S.cfgDraft) render(); if (S.view === "home") render(); }, () => {});
@@ -2286,7 +2288,7 @@ function aoLerAEPs(snap){
     const m = {}, velhas = new Set(); snap.docs.forEach(d => { if (!d.exists) return; const x = d.data(); if ((x.padrao||0) < PADRAO_AEP){ velhas.add(d.id); S.brutas = S.brutas || {}; S.brutas[d.id] = clone(x); } m[d.id] = migrarAEP(x); });
     Object.keys(S.invPend || {}).forEach(id => { if (m[id] && S.aeps[id]) m[id].classif = S.aeps[id].classif; });
     S.ver = {}; snap.docs.forEach(d => { if (d.exists) S.ver[d.id] = verAEP(d.data()); });
-    S.aeps = m; S.padraoPend = velhas; S.carregado = true; setTimeout(aplicarPreSIG, 0); setTimeout(aplicarAjustes, 0);
+    S.aeps = m; S.padraoPend = velhas; S.carregado = true; setTimeout(aplicarPreSIG, 0); setTimeout(aplicarAjustes, 0); agendarPlanoMeta();
     if (S.view === "inventario") atualizarInventario();
     if (S.view === "home") atualizarHome(); else if (S.view === "pendencias" || S.view === "gerencia") render();
     S.lidoEm = Date.now();
@@ -2537,37 +2539,33 @@ async function salvarPgrAnt(){
 }
 
 /* ---------------- Lista de AEPs ---------------- */
-function listaBase(){
+function listaBase(comOcultas){
   const t = norm(S.busca);
   return Object.values(S.aeps)
     .filter(a => S.fStatus.includes("cancelada") || ativa(a))
     .filter(a => !S.fStatus.length || S.fStatus.includes(a.status||"nao_iniciada"))
     .filter(a => passaSetor(a))
-    /* AEP de cargo que não aparece mais no efetivo do RH sai da lista por padrão. Ela não é apagada nem some
-       do inventário e do plano de ação: fica guardada, aparece na tela de Cargos e volta com o botão. */
-    .filter(a => S.verSemEf || !semEfetivo(a))
+    /* AEP não iniciada de cargo sem ninguém no RH não aparece na lista. Ela não é apagada: fica no filtro
+       "Não contam na meta" e na tela de Cargos. A que já foi feita ou começada aparece sempre. */
+    .filter(a => comOcultas || S.verSemEf || !semEfetivo(a) || (a.status || "nao_iniciada") !== "nao_iniciada" || contaSozinha(a))
     .filter(a => !t || norm(`${a.numero} ${a.meta?.cargo} ${a.meta?.setor} ${a.meta?.area} ${a.meta?.eg}`).includes(t));
 }
-/* Recorte do plano (previstas, contam na meta, atrasadas): aplicado por cima dos outros filtros */
+/* Recorte da meta (realizadas, faltam, não contam): aplicado por cima dos outros filtros */
 function porRecorte(L, D, tipo){
   const t = tipo || "todas", M = mesesRecorte(D, t);
-  if (t === "semmes") return L.filter(a => !mesPlan(a));
-  let R = L;
-  if (t !== "todas"){ const ok = new Set(listaPainel(L, D, t, (t === "previstas" || t === "concluidas") ? M : []).map(a => a.id)); R = L.filter(a => ok.has(a.id)); }
-  if (M.length && t !== "previstas" && t !== "concluidas") R = R.filter(a => M.includes(mesPlan(a)));
+  let R = listaPainel(L, D, t);
+  if (M.length) R = R.filter(a => M.includes(D.conta[a.id]));
   return R;
 }
 function listaFiltrada(){
-  const L = listaBase().filter(a => !S.fEnc || ((a.status === "concluida" || a.status === "revisao") && encaminhaDe(a).k === S.fEnc));
+  const L = listaBase(S.fPlano === "naocontam").filter(a => !S.fEnc || ((a.status === "concluida" || a.status === "revisao") && encaminhaDe(a).k === S.fEnc));
   return porRecorte(L, dadosMeta(aepsFiltradas()), S.fPlano).sort((a,b) => idNum(a) - idNum(b));
 }
-/* Coluna "Plano": mês previsto e, quando já realizada, quando foi feita e em que mês conta na meta */
+/* Coluna "Meta": em que mês a AEP conta ou por que não conta */
 function colPlano(a){
-  const prev = mesPlan(a), real = dataRealizada(a), D = HOME_META || dadosMeta(aepsFiltradas()), conta = real ? D.conta[a.id] : "";
-  if (cancelada(a)) return `<span class="faint">cancelada${mesPlan(a) ? `, fecha ${esc(mesRot(mesPlan(a)))}` : ""}</span><div class="tiny faint">${esc(a.cancel?.motivo || "")}${a.cancel?.obs ? ` · ${esc(a.cancel.obs)}` : ""}</div>`;
-  const rem = (S.planoRem || []).filter(r => r.n === String(a.numero || "").trim()).slice(-1)[0];
-  return `${prev ? `previsto ${esc(mesRot(prev))}` : `<span class="faint">sem mês</span>`}${rem && !real ? `<div class="tiny faint" title="${esc(rem.motivo || "")}">replanejada${rem.de ? ` de ${esc(mesRot(rem.de))}` : ""}</div>` : ""}
-`;
+  const D = HOME_META || dadosMeta(aepsFiltradas());
+  if (cancelada(a)) return `<span class="faint">cancelada</span><div class="tiny faint">${esc(a.cancel?.motivo || "")}${a.cancel?.obs ? ` · ${esc(a.cancel.obs)}` : ""}</div>`;
+  const t = esc(txtMeta(a, D)); return D.porId[a.id] ? t : `<span class="faint">${t}</span>`;
 }
 let HOME_META = null;
 function linhasHome(lista){
@@ -2671,13 +2669,12 @@ function vHome(){
     + (S.dbOk && S.carregado && (dc === null || dc >= 7) ? `<div class="note" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span><b>Cópia de segurança:</b> ${dc === null ? "nenhuma baixada neste computador" : `a última foi há ${dc} dias`}.</span><button class="btn small" type="button" data-act="copiaTudo">Baixar cópia de tudo</button></div>` : "");
   return `
   <div class="pagehead">
-    <div><h1>AEPs 2026</h1><p>Uma AEP por cargo/função, com o andamento do plano PLA202609SA20-30 (SIG).</p></div>
-    <div class="row"><button class="btn" type="button" data-act="repAbrir">Replanejar mês</button><button class="btn" type="button" data-act="evAbrir">Evidência do mês para o SIG</button><button class="btn" type="button" data-act="listaExcel" id="btnListaX">Lista em Excel</button><button class="btn" type="button" data-act="cargosExcel" id="btnCargosX" title="Uma coluna só: CARGOS AEP no topo e os nomes abaixo">Cargos em Excel</button><button class="btn" type="button" data-act="planoSIG" id="btnPlanoX">Refazer plano do SIG</button><button class="btn" type="button" data-act="toggleExport">Exportar para o PGR</button><button class="btn primary" type="button" data-act="nova">+ Nova AEP</button></div>
+    <div><h1>AEPs 2026</h1><p>Avaliações realizadas, em andamento e as que faltam para a meta de ${esc(mesLongo(mesesPlano().slice(-1)[0]))}.</p></div>
+    <div class="row"><button class="btn" type="button" data-act="evAbrir">Evidência do mês para o SIG</button><button class="btn" type="button" data-act="listaExcel" id="btnListaX">Lista em Excel</button><button class="btn" type="button" data-act="cargosExcel" id="btnCargosX" title="Uma coluna só: CARGOS AEP no topo e os nomes abaixo">Cargos em Excel</button><button class="btn" type="button" data-act="planoSIG" id="btnPlanoX" title="Planejado por mês, as avaliações da meta e as que não contam, com o motivo">Plano para o SIG</button><button class="btn" type="button" data-act="toggleExport">Exportar para o PGR</button><button class="btn primary" type="button" data-act="nova">+ Nova AEP</button></div>
   </div>
   ${aviso}
   <div id="padraobox">${vPadraoBanner()}</div>
   <div id="evbox">${S.evAberto ? vEvidencia() : ""}</div>
-  <div id="repbox">${vRepPainel()}</div>
   <div id="cancelbox-wrap">${vCancelBox()}</div>
   <details class="resumo" id="resumobox" ${lsGet("aep.resumo") === "0" ? "" : "open"}>${vResumoPlano()}</details>
   <div class="panel" style="margin-bottom:14px"><div class="panel-b grid g4">
@@ -2696,7 +2693,7 @@ function vHome(){
   <div class="row between" style="gap:8px;margin-bottom:8px;flex-wrap:wrap"><p class="small muted" style="margin:0" id="contagem">${lista.length} de ${todas.length} AEP(s)</p>
     <span class="row" style="gap:8px;flex-wrap:wrap"><span id="selbar">${vSelBar()}</span></span></div>
   <div class="panel">
-    ${todas.length ? `<div class="tablewrap"><table class="list"><thead><tr><th data-selcell style="width:34px;padding:0;text-align:center"><input type="checkbox" id="selAll" data-selall="1" aria-label="Selecionar todas as AEPs da lista" ${lista.length && lista.every(a => S.sel.has(a.id)) ? "checked" : ""}></th><th>ID</th><th>Cargo / setor</th><th>Setor COPSOQ</th><th>Situação</th><th>Plano</th><th title="O que esta AEP gerou de plano de ação">Encaminhamento</th><th>Perigos</th><th title="Itens do checklist NR-17 marcados Sim">Itens críticos</th></tr></thead><tbody id="tbody-aeps">${linhasHome(lista)}</tbody></table></div>`
+    ${todas.length ? `<div class="tablewrap"><table class="list"><thead><tr><th data-selcell style="width:34px;padding:0;text-align:center"><input type="checkbox" id="selAll" data-selall="1" aria-label="Selecionar todas as AEPs da lista" ${lista.length && lista.every(a => S.sel.has(a.id)) ? "checked" : ""}></th><th>ID</th><th>Cargo / setor</th><th>Setor COPSOQ</th><th>Situação</th><th>Meta</th><th title="O que esta AEP gerou de plano de ação">Encaminhamento</th><th>Perigos</th><th title="Itens do checklist NR-17 marcados Sim">Itens críticos</th></tr></thead><tbody id="tbody-aeps">${linhasHome(lista)}</tbody></table></div>`
     : `<div class="empty">${S.carregado ? "Nenhuma AEP registrada ainda." : "Carregando…"}</div>`}
   </div>`;
 }
@@ -2922,183 +2919,155 @@ const dataReal = a => dataRealizada(a);
    existiam na aprovação. Exige justificativa escrita, que acompanha a AEP no plano e no PDF da meta. */
 const foraMeta = a => !!(a && a.foraMeta && String(a.foraMeta.motivo || "").trim());
 const foraMetaTxt = a => foraMeta(a) ? String(a.foraMeta.motivo).trim() : "";
-/* Cada AEP conta no mês em que foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois.
-   Quem muda o mês de uma AEP é a troca registrada no Replanejar mês, e ela sempre é uma por outra,
-   para a quantidade de cada mês continuar igual à do plano do SIG. */
+/* ---------------- META ----------------
+   A meta é uma lista de avaliações, contadas uma a uma:
+   1. toda AEP realizada ou em andamento conta, com o nome dela, mesmo que o cargo se repita em outra área ou equipamento
+      e mesmo que o nome não esteja na planilha do RH;
+   2. cargo do efetivo do RH que ainda não tem AEP feita nem começada conta uma vez;
+   3. AEP não iniciada que o profissional mandou contar separada (config/grupos.conta) conta também.
+   Mês: o que foi concluído até 28/12/2026 fica no mês em que já estava contado (set a dez/26); daí em diante, vale o mês
+   em que o documento foi fechado. Nenhuma AEP que falta tem mês marcado.
+   Planejado: set a nov/26 é o que foi realizado; o restante foi dividido por igual de dez/26 a jul/27. */
+const META_CORTE = "2026-12-28", META_INI = "2026-12";
+const feitaAEP = a => a.status === "concluida" || a.status === "revisao";
+const andAEP = a => a.status === "andamento" || a.status === "em_andamento";
+const contaSozinha = a => ((S.grupos || {}).conta || []).includes(a.id);
+function mesMeta(a){
+  if (!feitaAEP(a)) return "";
+  const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], c = dataConcl(a), p = mesPlan(a);
+  const m = p && p <= META_INI && (!c || c <= META_CORTE) ? p : (c.slice(0, 7) || hojeISO().slice(0, 7));
+  return m < ini ? ini : m > fim ? fim : m;
+}
+function itensMeta(){
+  const porG = {}, out = [];
+  Object.values(S.aeps).slice().sort((x, y) => idNum(x) - idNum(y)).forEach(a => {
+    const g = grupoDaAEP(a); if (g) (porG[g.id] = porG[g.id] || []).push(a);
+    if (foraMeta(a) || cancelada(a)) return;
+    if (feitaAEP(a)) out.push({ a, g, sit: "feito", mes: mesMeta(a) });
+    else if (andAEP(a)) out.push({ a, g, sit: "andamento", mes: "" });
+    else if (contaSozinha(a)) out.push({ a, g, sit: "aberta", mes: "", sozinha: true });
+  });
+  gruposEf().forEach(g => {
+    const L = porG[g.id] || [], V = L.filter(a => !foraMeta(a));
+    if (V.some(a => feitaAEP(a) || andAEP(a))) return;
+    const ab = V.filter(a => !cancelada(a) && !contaSozinha(a));
+    if (ab.length) out.push({ a: ab[0], g, sit: "aberta", mes: "" });
+    else if (!L.length) out.push({ a: null, g, sit: "sem", mes: "" });
+  });
+  return out;
+}
+/* Quantidade planejada de cada mês. O que já passou fica guardado em config/grupos.plano e não muda mais;
+   se a meta subir ou descer, a diferença é dividida entre o mês atual e os que faltam. */
+function planoMeta(total, real, base){
+  const meses = mesesPlano(), hoje = hojeISO().slice(0, 7), soma = P => meses.reduce((t, m) => t + P[m], 0);
+  const espalhar = (P, de) => {
+    let livres = meses.filter(m => m >= de); if (!livres.length) livres = meses.slice(-1);
+    const resto = Math.max(0, total - meses.filter(m => !livres.includes(m)).reduce((t, m) => t + P[m], 0));
+    livres.forEach((m, i) => { P[m] = Math.floor(resto / livres.length) + (i < resto % livres.length ? 1 : 0); });
+    return P;
+  };
+  if (!base || !meses.every(m => typeof base[m] === "number"))
+    return espalhar(Object.fromEntries(meses.map(m => [m, m < META_INI ? (real[m] || 0) : 0])), META_INI);
+  const P = Object.fromEntries(meses.map(m => [m, base[m]]));
+  return soma(P) === total ? P : espalhar(P, hoje > META_INI ? hoje : META_INI);
+}
 function dadosMeta(L0){
-  const fora = L0.filter(foraMeta), L = L0.filter(a => !foraMeta(a));
-  const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], hoje = hojeISO().slice(0,7);
+  const todas = L0.length === Object.values(S.aeps).length, ids = new Set(L0.map(a => a.id)), tudo = itensMeta();
+  /* Com filtro de gerência, cada avaliação fica com a gerência da AEP dela, então a soma das gerências fecha com o total. */
+  const itens = todas ? tudo : tudo.filter(x => x.a && ids.has(x.a.id));
+  const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], hoje = hojeISO().slice(0, 7);
   const atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
-  const plan = Object.fromEntries(meses.map(m => [m, 0])), real = Object.fromEntries(meses.map(m => [m, 0]));
-  L.forEach(a => { const p = mesPlan(a); if (p in plan) plan[p]++; const r = mesReal(a); if (r) real[r < ini ? ini : r > fim ? fim : r]++; });
-  /* Olhando o plano inteiro, a meta de cada mês é a do SIG e não muda: 39 em julho continua 39, mesmo que
-     uma AEP tenha sido trocada de mês ou cancelada. Com filtro de gerência vale a contagem da própria gerência. */
-  if (L.length === Object.values(S.aeps).filter(a => !foraMeta(a)).length) meses.forEach(m => { if (ALVO_MES[m]) plan[m] = ALVO_MES[m]; });
-  const canc = Object.fromEntries(meses.map(m => [m, 0]));
-  L.forEach(a => { if (!cancelada(a)) return; const p = mesPlan(a); if (p in canc) canc[p]++; });
-  const cont = Object.fromEntries(meses.map(m => [m, 0])), vinda = Object.fromEntries(meses.map(m => [m, 0])), conta = {};
-  L.forEach(a => { const r = mesReal(a); if (!r) return;
-    let m = mesPlan(a) || r; m = m < ini ? ini : m > fim ? fim : m;   /* AEP sem mês no plano conta no mês da avaliação */
-    conta[a.id] = m; cont[m]++; if (r < m) vinda[m]++; });
-  meses.forEach(m => { cont[m] += canc[m]; });
-  let pa = 0, ra = 0, ca = 0, ka = 0; const acum = meses.map(m => { pa += plan[m]; ra += real[m]; ca += cont[m]; ka += canc[m]; return { m, p: plan[m], r: real[m], c: cont[m], v: vinda[m], k: canc[m], pa, ra, ca, ka }; });
-  const at = acum.find(x => x.m === atual) || { p: 0, r: 0, c: 0, v: 0, k: 0, pa: 0, ra: 0, ca: 0, ka: 0 };
-  const feitas = L.filter(a => mesReal(a)).length, cancel = L.filter(cancelada).length;
-  const faltam = Math.max(0, L.length - feitas - cancel), mesesRest = meses.filter(m => m >= atual).length;
-  const garantidas = Object.values(conta).filter(m => m > atual).length;
-  return { meses, atual, hoje, acum, at, feitas, faltam, cancel, canc, conta, garantidas, fora,
-    indice: at.pa ? at.ca / at.pa : null,
-    necessario: mesesRest ? faltam / mesesRest : null,
-    doMes: L.filter(a => mesPlan(a) === atual).sort((x, y) => (mesReal(x) ? 1 : 0) - (mesReal(y) ? 1 : 0) || idNum(x) - idNum(y)),
-    atrasadas: L.filter(a => mesPlan(a) && mesPlan(a) < atual && !mesReal(a) && !cancelada(a)).sort((x, y) => mesPlan(x).localeCompare(mesPlan(y)) || idNum(x) - idNum(y)),
-    adiantadas: L.filter(a => mesReal(a) && mesPlan(a) > mesReal(a)).length,
-    semPlano: L.filter(a => !mesPlan(a)).length };
+  const real = Object.fromEntries(meses.map(m => [m, 0])), lista = Object.fromEntries(meses.map(m => [m, []])), conta = {};
+  itens.forEach(x => { if (x.sit === "feito"){ real[x.mes]++; lista[x.mes].push(x.a); conta[x.a.id] = x.mes; } });
+  const total = itens.length, plan = planoMeta(total, real, todas ? (S.grupos || {}).plano : null);
+  let pa = 0, ra = 0;
+  const acum = meses.map(m => { pa += plan[m]; ra += real[m]; return { m, p: plan[m], c: real[m], pa, ca: ra }; });
+  const n = st => itens.filter(x => x.sit === st).length, feitas = n("feito"), faltam = total - feitas;
+  const porId = {}, repG = {}, ord = { feito: 0, andamento: 1, aberta: 2 };
+  tudo.forEach(x => { if (!x.a) return; porId[x.a.id] = x;
+    if (x.g){ const r = repG[x.g.id]; if (!r || ord[x.sit] < ord[r.sit]) repG[x.g.id] = x; } });
+  const rest = meses.filter(m => m >= atual).length;
+  return { meses, atual, hoje, acum, at: acum.find(x => x.m === atual), itens, total, feitas, faltam,
+    andamento: n("andamento"), abertas: n("aberta") + n("sem"), sem: n("sem"), lista, conta, porId, repG, plan,
+    fora: L0.filter(foraMeta), pct: total ? feitas / total : null, ritmo: rest ? faltam / rest : null };
+}
+const metaTotal = () => itensMeta().length;
+/* Como a AEP entra na meta, em poucas palavras: vai na lista, na tela de Cargos e no Excel. */
+function txtMeta(a, D){
+  if (cancelada(a)) return "cancelada";
+  if (foraMeta(a)) return "fora da meta";
+  const x = D.porId[a.id];
+  if (x) return x.sit === "feito" ? `conta em ${mesRot(x.mes)}` : x.sit === "andamento" ? "conta quando fechar" : "falta fazer";
+  const g = grupoDaAEP(a); if (!g) return "cargo sem ninguém no RH";
+  const r = D.repG[g.id];
+  return !r ? "não conta" : r.sit === "aberta" ? `conta junto com a ${r.a.numero}` : `cargo já coberto pela ${r.a.numero}`;
+}
+/* Guarda a quantidade planejada de cada mês, para o mês que passou não mudar mais. Só grava com tudo já lido. */
+let PLANO_META_T = null;
+function agendarPlanoMeta(){ clearTimeout(PLANO_META_T); PLANO_META_T = setTimeout(gravarPlanoMeta, 1500); }
+async function gravarPlanoMeta(){
+  if (!S.db || !S.carregado || !S.grLidos || !S.ajLidos || !S.planoLido || S.ajRodando || !Object.keys(S.aeps).length) return;
+  const P = dadosMeta(Object.values(S.aeps)).plan, ant = (S.grupos || {}).plano || {};
+  if (Object.keys(P).every(m => ant[m] === P[m])) return;
+  S.grupos = { ...(S.grupos || {}), plano: P }; await salvarGrupos();
 }
 const pctTxt = v => v == null ? "—" : `${(v*100).toFixed(1).replace(".", ",")}%`;
-/* ---------------- APURAÇÃO DA META POR CARGO ----------------
-   A unidade da meta deixou de ser a AEP com mês marcado e passou a ser o grupo de cargo do efetivo.
-   O grupo está cumprido quando tem uma AEP concluída, e entra no mês em que o documento foi fechado.
-   Nenhuma AEP tem mês a cumprir, então nenhuma precisa ser cancelada por causa de mês. */
-function dadosCargos(L0){
-  const G = gruposEf(), meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1];
-  const hoje = hojeISO().slice(0, 7), atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
-  const porId = {};
-  L0.forEach(a => { const g = grupoDaAEP(a); if (g) (porId[g.id] = porId[g.id] || []).push(a); });
-  /* Com filtro de gerência, a meta é a dos cargos que aparecem no filtro. Sem filtro, é a lista inteira. */
-  const todas = L0.length === Object.values(S.aeps).length;
-  const alvo = todas ? G : G.filter(g => porId[g.id]);
-  const mes = Object.fromEntries(meses.map(m => [m, 0])), lista = Object.fromEntries(meses.map(m => [m, []]));
-  const itens = alvo.map(g => {
+/* A mesma meta vista por cargo do RH, para a tela de Cargos. */
+function dadosCargos(){
+  const T = Object.values(S.aeps), D = dadosMeta(T), porId = {}, nG = {};
+  T.forEach(a => { const g = grupoDaAEP(a); if (g) (porId[g.id] = porId[g.id] || []).push(a); });
+  D.itens.forEach(x => { if (x.g) nG[x.g.id] = (nG[x.g.id] || 0) + 1; });
+  const itens = gruposEf().map(g => {
     const As = (porId[g.id] || []).slice().sort((x, y) => idNum(x) - idNum(y));
-    const fin = As.filter(a => mesConcl(a)).sort((x, y) => dataConcl(x).localeCompare(dataConcl(y)));
-    const sit = !As.length ? "sem" : fin.length ? "feito"
-      : As.some(a => (a.status || "") === "em_andamento" || (a.status || "") === "andamento") ? "andamento"
-      : As.every(cancelada) ? "cancelada" : "aberta";
-    let m = "";
-    if (fin.length){ m = mesConcl(fin[0]); m = m < ini ? ini : m > fim ? fim : m; mes[m]++; lista[m].push(fin[0]); }
-    return { g, aeps: As, sit, mes: m, por: fin[0] || null };
+    const sit = !As.length ? "sem" : As.some(feitaAEP) ? "feito" : As.some(andAEP) ? "andamento" : As.every(cancelada) ? "cancelada" : "aberta";
+    return { g, aeps: As, sit, n: nG[g.id] || 0 };
   });
-  const cont = st => itens.filter(x => x.sit === st).length;
-  const total = itens.length, feitos = cont("feito");
-  let ac = 0;
-  const acum = meses.map(m => { ac += mes[m]; return { m, n: mes[m], ac, atual: m === atual }; });
-  const restantes = meses.filter(m => m >= atual).length;
-  return { meses, atual, itens, total, feitos, andamento: cont("andamento"), abertas: cont("aberta"),
-    canceladas: cont("cancelada"), sem: cont("sem"), mes, lista, acum,
-    faltam: Math.max(0, total - feitos), pct: total ? feitos / total : null,
-    ritmo: restantes ? Math.max(0, total - feitos) / restantes : null,
-    foraEf: L0.filter(semEfetivo).sort((x, y) => idNum(x) - idNum(y)) };
-}
-/* Cumprido por mês contra o total de cargos. A barra é o que foi cumprido no mês e a linha é o
-   acumulado subindo até a linha tracejada do total, tudo na mesma escala de cargos. */
-function graficoCargos(D){
-  const n = D.acum.length, bw = 20, slot = 58, top = 34, h = 170, W = 52 + n * slot, H = top + h + 28;
-  const max = Math.max(1, D.total, ...D.acum.map(x => x.ac));
-  const y = v => top + h - (v / max) * h, alt = v => Math.max(0, (v / max) * h);
-  const cx = i => 52 + i * slot + slot / 2, yTot = y(D.total);
-  const linha = D.acum.map((x, i) => `${cx(i)},${y(x.ac)}`).join(" ");
-  const area = `52,${top + h} ${linha} ${cx(n-1)},${top + h}`;
-  const barras = D.acum.map((x, i) => {
-    const x0 = cx(i) - bw / 2, ab = x.n ? Math.max(6, alt(x.n)) : 0;
-    const b = x.n ? `<rect x="${x0}" y="${top + h - ab}" width="${bw}" height="${ab}" rx="3" class="gcm"><title>${mesLongo(x.m)}: ${x.n} cargo(s) cumprido(s) no mês</title></rect>
-      <text x="${cx(i)}" y="${top + h - ab - 5}" text-anchor="middle" class="gv">${x.n}</text>` : "";
-    return `${x.atual ? `<rect x="${52 + i*slot + 2}" y="${top - 26}" width="${slot - 4}" height="${h + 58}" rx="6" class="gcur"/>` : ""}${b}
-      <text x="${cx(i)}" y="${top + h + 18}" text-anchor="middle" class="gl${x.atual ? " gb" : ""}">${mesRot(x.m)}</text>`;
-  }).join("");
-  const pontos = D.acum.map((x, i) => `<circle cx="${cx(i)}" cy="${y(x.ac)}" r="3.5" class="gcp"><title>${mesLongo(x.m)}: ${x.ac} de ${D.total} cumpridos</title></circle>`).join("");
-  const ult = D.acum[n-1], porMes = D.meses.filter(m => (D.lista[m] || []).length);
-  return `<div class="glegend"><span><i class="gcm"></i>Cumprido no mês</span><span><i class="gca"></i>Somando os meses</span><span class="tiny muted">A linha tracejada é o total de cargos a avaliar</span></div>
-  <div class="tablewrap"><svg class="gmeta" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
-      aria-label="Cargos cumpridos por mês, somando até o total de ${D.total}">
-    <line x1="46" x2="${W - 6}" y1="${top + h}" y2="${top + h}" class="gaxis"/>
-    <line x1="46" x2="${W - 6}" y1="${yTot}" y2="${yTot}" class="gtot"/>
-    <text x="50" y="${yTot - 6}" class="gtott">total ${D.total} cargos</text>
-    <polygon points="${area}" class="gcarea"/><polyline points="${linha}" class="gcline"/>${pontos}
-    <text x="${cx(n-1) + 7}" y="${y(ult.ac) - 7}" text-anchor="end" class="gtott">${ult.ac}</text>
-    ${barras}</svg></div>
-  <div class="tablewrap"><table class="list mtab"><thead><tr><th>Mês</th>${D.acum.map(x => `<th class="num${x.atual ? " cur" : ""}">${mesRot(x.m)}</th>`).join("")}</tr></thead><tbody>
-    <tr><td><b>Cumpridos no mês</b></td>${D.acum.map(x => `<td class="num">${x.n || ""}</td>`).join("")}</tr>
-    <tr><td>Somando os meses</td>${D.acum.map(x => `<td class="num">${x.ac}</td>`).join("")}</tr>
-    <tr><td>Falta para o total</td>${D.acum.map(x => `<td class="num">${Math.max(0, D.total - x.ac)}</td>`).join("")}</tr>
-  </tbody></table></div>
-  ${porMes.length ? `<details class="panel" style="margin-top:12px"><summary><b>Quais cargos foram cumpridos em cada mês</b><span class="tiny muted">${D.feitos} no total</span></summary>
-    <div class="resumo-b">${porMes.map(m => `<p class="tiny" style="margin:0 0 8px"><b>${esc(mesLongo(m))}: ${D.lista[m].length}</b><br>${D.lista[m].map(a => `${esc(a.numero)} ${esc(a.meta?.cargo || "")}`).join(" · ")}</p>`).join("")}</div></details>` : ""}`;
-}
-function graficoMeta(D){
-  const n = D.acum.length, bw = 16, gap = 4, slot = 56, top = 26, h = 150, W = 40 + n * slot, H = top + h + 34;
-  const max = Math.max(1, ...D.acum.map(x => Math.max(x.p, x.c)));
-  const y = v => top + h - (v / max) * h, alt = v => (v / max) * h;
-  const barras = D.acum.map((x, i) => { const x0 = 40 + i * slot + (slot - 2*bw - gap) / 2, cur = x.m === D.atual, x1 = x0 + bw + gap, prop = x.c - x.k;
-    const pl = x.p ? `<rect x="${x0}" y="${y(x.p)}" width="${bw}" height="${alt(x.p)}" rx="3" class="gp"><title>${mesLongo(x.m)}: planejadas ${x.p}</title></rect><text x="${x0 + bw/2}" y="${y(x.p) - 5}" text-anchor="middle" class="gv">${x.p}</text>` : "";
-    const ct = x.c ? `${prop ? `<rect x="${x1}" y="${y(prop)}" width="${bw}" height="${alt(prop)}" rx="3" class="gr"><title>${mesLongo(x.m)}: ${prop} realizada(s)</title></rect>` : ""}
-      ${x.k ? `<rect x="${x1}" y="${y(prop + x.k)}" width="${bw}" height="${alt(x.k)}" rx="3" class="gk"><title>${mesLongo(x.m)}: ${x.k} cancelada(s) com justificativa</title></rect>` : ""}
-      <text x="${x1 + bw/2}" y="${y(x.c) - 5}" text-anchor="middle" class="gv">${x.c}</text>` : "";
-    return `${cur ? `<rect x="${40 + i*slot + 2}" y="${top - 18}" width="${slot - 4}" height="${h + 52}" rx="6" class="gcur"/>` : ""}${pl}${ct}
-      <text x="${40 + i*slot + slot/2}" y="${top + h + 18}" text-anchor="middle" class="gl${cur ? " gb" : ""}">${mesRot(x.m)}</text>`; }).join("");
-  return `<div class="glegend"><span><i class="gp"></i>Planejadas</span><span><i class="gr"></i>Realizadas</span><span><i class="gk"></i>Canceladas com justificativa</span><span class="tiny muted">Destaque: mês atual</span></div>
-  <div class="tablewrap"><svg class="gmeta" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AEPs planejadas e contabilizadas na meta por mês">
-    <line x1="34" x2="${W - 6}" y1="${top + h}" y2="${top + h}" class="gaxis"/>${barras}</svg></div>
-  <div class="tablewrap"><table class="list mtab"><thead><tr><th>Mês</th>${D.acum.map(x => `<th class="num${x.m === D.atual ? " cur" : ""}">${mesRot(x.m)}</th>`).join("")}</tr></thead><tbody>
-    <tr><td>Planejadas</td>${D.acum.map(x => `<td class="num">${x.p}</td>`).join("")}</tr>
-    <tr><td><b>Contam na meta</b></td>${D.acum.map(x => `<td class="num${x.m <= D.atual && x.c < x.p ? " neg" : ""}"><b>${x.m > D.atual && !x.c ? "" : x.c}</b></td>`).join("")}</tr>
-    ${D.cancel ? `<tr><td>Canceladas <span class="tiny faint">(incluídas na linha acima)</span></td>${D.acum.map(x => `<td class="num">${x.k || ""}</td>`).join("")}</tr>` : ""}
-    <tr><td>Planejadas somando os meses</td>${D.acum.map(x => `<td class="num">${x.pa}</td>`).join("")}</tr>
-    <tr><td>Atendidas somando os meses</td>${D.acum.map(x => `<td class="num">${x.m > D.atual ? "" : x.ca}</td>`).join("")}</tr>
-    <tr><td>Atendido até o mês</td>${D.acum.map(x => `<td class="num${x.m <= D.atual && x.pa && x.ca < x.pa ? " neg" : ""}">${x.m > D.atual || !x.pa ? "" : pctTxt(x.ca / x.pa)}</td>`).join("")}</tr>
-  </tbody></table></div>`;
+  return { D, itens, total: D.total, feitos: D.feitas, andamento: D.andamento, abertas: D.abertas, sem: D.sem,
+    foraEf: T.filter(semEfetivo).sort((x, y) => idNum(x) - idNum(y)) };
 }
 
-/* Quantas AEPs foram canceladas e de que meses do plano elas saíram: é o que muda no SIG. */
-/* Os dois avisos do plano em etiquetas, fora da linha dos números: canceladas e meses fora do número do SIG. */
-function vResumoAvisos(){
-  const C = Object.values(S.aeps).filter(cancelada);
-  if (!C.length) return "";
-  const por = {}; C.forEach(a => { const m = mesPlan(a) || "sem mês"; por[m] = (por[m] || 0) + 1; });
-  const det = Object.keys(por).sort().map(m => `${m === "sem mês" ? "sem mês" : mesRot(m)}: ${por[m]}`).join(", ");
-  return `<div class="rchips">
-    ${C.length ? `<span class="rchip" title="${esc(det)}">${C.length} cancelada(s) com justificativa · fecham o mês previsto</span>` : ""}
-</div>`;
+function graficoMeta(D){
+  const n = D.acum.length, bw = 18, gap = 4, slot = 60, top = 26, h = 150, W = 40 + n * slot, H = top + h + 34;
+  const max = Math.max(1, ...D.acum.map(x => Math.max(x.p, x.c))), y = v => top + h - (v / max) * h;
+  const barra = (x0, v, cls, t) => v ? `<rect x="${x0}" y="${y(v)}" width="${bw}" height="${top + h - y(v)}" rx="3" class="${cls}"><title>${t}</title></rect><text x="${x0 + bw/2}" y="${y(v) - 5}" text-anchor="middle" class="gv">${v}</text>` : "";
+  const barras = D.acum.map((x, i) => { const x0 = 40 + i * slot + (slot - 2*bw - gap) / 2, cur = x.m === D.atual;
+    return `${cur ? `<rect x="${40 + i*slot + 2}" y="${top - 18}" width="${slot - 4}" height="${h + 52}" rx="6" class="gcur"/>` : ""}${barra(x0, x.p, "gp", `${mesLongo(x.m)}: planejado ${x.p}`)}${barra(x0 + bw + gap, x.c, "gr", `${mesLongo(x.m)}: realizado ${x.c}`)}
+      <text x="${40 + i*slot + slot/2}" y="${top + h + 18}" text-anchor="middle" class="gl${cur ? " gb" : ""}">${mesRot(x.m)}</text>`; }).join("");
+  const fut = x => x.m > D.atual, com = D.meses.filter(m => D.lista[m].length);
+  return `<div class="glegend"><span><i class="gp"></i>Planejado</span><span><i class="gr"></i>Realizado</span><span class="tiny muted">Destaque: mês atual</span></div>
+  <div class="tablewrap"><svg class="gmeta" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AEPs planejadas e realizadas por mês">
+    <line x1="34" x2="${W - 6}" y1="${top + h}" y2="${top + h}" class="gaxis"/>${barras}</svg></div>
+  <div class="tablewrap"><table class="list mtab"><thead><tr><th>Mês</th>${D.acum.map(x => `<th class="num${x.m === D.atual ? " cur" : ""}">${mesRot(x.m)}</th>`).join("")}</tr></thead><tbody>
+    <tr><td>Planejado</td>${D.acum.map(x => `<td class="num">${x.p}</td>`).join("")}</tr>
+    <tr><td><b>Realizado</b></td>${D.acum.map(x => `<td class="num"><b>${fut(x) ? "" : x.c}</b></td>`).join("")}</tr>
+    <tr><td>Planejado somando os meses</td>${D.acum.map(x => `<td class="num">${x.pa}</td>`).join("")}</tr>
+    <tr><td>Realizado somando os meses</td>${D.acum.map(x => `<td class="num">${fut(x) ? "" : x.ca}</td>`).join("")}</tr>
+  </tbody></table></div>
+  ${com.length ? `<details class="panel" style="margin-top:12px"><summary><b>Quais AEPs foram realizadas em cada mês</b><span class="tiny muted">${D.feitas} no total</span></summary>
+    <div class="resumo-b">${com.map(m => `<p class="tiny" style="margin:0 0 8px"><b>${esc(mesLongo(m))}: ${D.lista[m].length}</b><br>${D.lista[m].map(a => `${esc(a.numero)} ${esc((a.meta?.cargo || "").trim())}`).join(" · ")}</p>`).join("")}</div></details>` : ""}`;
 }
-/* Quantas AEPs saíram da meta por não ter mais ninguém no cargo, com o atalho para ver e para esconder. */
-function vSemEfetivoAviso(){
-  const todas = Object.values(S.aeps), fora = todas.filter(semEfetivo);
-  if (!fora.length) return "";
-  const feitas = fora.filter(a => a.status === "concluida" || a.status === "revisao" || a.status === "em_andamento").length;
-  return `<div class="note warn" style="margin:0 0 14px"><b>${fora.length} AEP(s) de cargo sem ninguém trabalhando.</b>
-    Pela planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}, o cargo destas AEPs não tem mais ninguém. Elas saíram da meta e
-    ${S.verSemEf ? "estão aparecendo na lista abaixo" : "não aparecem na lista abaixo"}, mas continuam guardadas com tudo que já foi feito nelas${feitas ? `, inclusive ${feitas} com trabalho já começado ou concluído` : ""}.
-    <button class="btn small" type="button" data-act="verSemEf" style="margin-left:8px">${S.verSemEf ? "Esconder de novo" : "Mostrar na lista"}</button>
-    <button class="btn small" type="button" data-go="cargos">Ver na tela de Cargos</button></div>`;
-}
+
+
 function vResumoPlano(){
-  const D = dadosMeta(aepsFiltradas()), L = aepsFiltradas();
-  const pm = D.at.p ? Math.min(1, D.at.c / D.at.p) : 0;
-  return `<summary><b>Resumo do plano</b><span class="tiny muted">meta de ${esc(mesLongo(D.atual))}: ${D.at.c} de ${D.at.p}${D.atrasadas.length ? ` · ${D.atrasadas.length} atrasada(s)` : ""}</span></summary>
+  const D = dadosMeta(aepsFiltradas());
+  return `<summary><b>Resumo da meta</b><span class="tiny muted">${D.feitas} de ${D.total} realizadas · ${esc(mesLongo(D.atual))}: ${D.at.c} de ${D.at.p}</span></summary>
     <div class="resumo-b">${painelCorpo()}</div>`;
 }
 function painelCorpo(){
-  const L = aepsFiltradas(), tot = L.length, c = st => L.filter(a => (a.status||"nao_iniciada") === st).length;
-  const concl = c("concluida"), and = c("andamento"), nao = c("nao_iniciada"), rev = c("revisao"), canc = c("cancelada");
-  const D = dadosMeta(L), mesTxt = mesLongo(D.atual), C = dadosCargos(L);
-  const pm = C.total ? Math.min(1, C.feitos / C.total) : 0;
-  const stChip = a => { const st = a.status || "nao_iniciada"; return `<span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>`; };
+  const L = aepsFiltradas(), D = dadosMeta(L), pm = D.total ? Math.min(1, D.feitas / D.total) : 0, falta = Math.max(0, D.at.p - D.at.c);
   return `
-  <div class="stats" style="margin-top:0"><div class="stat"><b>${tot}</b><span>AEPs ${temFiltroSetor() ? "no filtro de gerência" : "cadastradas"}</span></div><div class="stat"><b>${concl + rev}</b><span>Realizadas${rev ? ` <span class="faint">(${rev} em revisão)</span>` : ""}</span></div><div class="stat"><b>${and}</b><span>Em andamento</span></div><div class="stat"><b>${nao}</b><span>Não iniciadas</span></div>${canc ? `<div class="stat"><b>${canc}</b><span>Canceladas</span></div>` : ""}${D.fora.length ? `<div class="stat"><b>${D.fora.length}</b><span>Fora da meta</span></div>` : ""}</div>
-  ${D.fora.length ? `<p class="tiny muted" style="margin:-4px 0 10px">${D.fora.length === 1 ? "1 AEP está" : `${D.fora.length} AEPs estão`} fora da meta do plano: ${D.fora.map(a => `<b>${esc(a.numero)}</b> ${esc(a.meta?.cargo || "")}`).join(" · ")}. ${D.fora.length === 1 ? "Ela é avaliada" : "Elas são avaliadas"} e ${D.fora.length === 1 ? "entra" : "entram"} no inventário, mas não ${D.fora.length === 1 ? "muda" : "mudam"} a quantidade planejada nem a atendida de nenhum mês.</p>` : ""}
-  ${vSemEfetivoAviso()}
-  ${vResumoAvisos()}
   <div class="grid g4 metacards">
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Meta de cargos</span><p class="mbig"><b>${C.feitos}</b> de ${C.total}</p>
-      <div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="${C.total}" aria-valuenow="${C.feitos}"><div style="width:${(pm*100).toFixed(0)}%"></div></div>
-      <span class="tiny muted">cargo com gente trabalhando no efetivo de ${esc(fmtData(EFETIVO.em))}${C.andamento ? ` · ${C.andamento} em andamento` : ""}</span></div></div>
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Cumprido</span><p class="mbig"><b class="${C.pct != null && C.pct >= 1 ? "pos" : ""}">${pctTxt(C.pct)}</b></p>
-      <span class="tiny muted">${C.feitos} cargo(s) com avaliação concluída de ${C.total} a avaliar</span></div></div>
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Sem AEP aberta</span><p class="mbig"><b class="${C.sem ? "neg" : "pos"}">${C.sem}</b></p>
-      <span class="tiny muted">cargo do efetivo que ainda não tem nenhuma AEP no sistema</span></div></div>
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Para fechar</span><p class="mbig"><b>${C.faltam}</b> cargos</p>
-      <span class="tiny muted">${C.ritmo != null ? `média de ${C.ritmo.toFixed(1).replace(".", ",")} por mês até ${esc(mesRot(C.meses[C.meses.length-1]))}` : ""}</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Meta${temFiltroSetor() ? " da gerência" : ""}</span><p class="mbig"><b>${D.feitas}</b> de ${D.total}</p>
+      <div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="${D.total}" aria-valuenow="${D.feitas}"><div style="width:${(pm*100).toFixed(0)}%"></div></div>
+      <span class="tiny muted">AEPs realizadas · ${pctTxt(D.pct)}</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">${esc(mesLongo(D.atual))}</span><p class="mbig"><b>${D.at.c}</b> de ${D.at.p}</p>
+      <span class="tiny muted">${falta ? `faltam ${falta} no mês, qualquer AEP da meta conta` : "mês completo"}</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Em andamento</span><p class="mbig"><b>${D.andamento}</b></p>
+      <span class="tiny muted">contam no mês em que o documento for fechado</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Para fechar a meta</span><p class="mbig"><b>${D.faltam}</b></p>
+      <span class="tiny muted">${D.andamento} em andamento e ${D.abertas} a iniciar, até ${esc(mesRot(D.meses[D.meses.length-1]))}</span></div></div>
   </div>
-  <div class="panel" style="margin:16px 0"><div class="panel-h"><b>Cargos cumpridos por mês</b><span class="tiny muted">a avaliação é feita quando dá e entra no mês em que o documento foi fechado · nenhuma AEP tem mês a cumprir, então nenhuma precisa ser cancelada por causa de mês</span></div><div class="panel-b">${graficoCargos(C)}</div></div>
+  <div class="panel" style="margin:16px 0"><div class="panel-h"><b>Planejado e realizado por mês</b></div><div class="panel-b">${graficoMeta(D)}</div></div>
   ${vRiscosPainel(L.filter(ativa))}`;
 }
 /* Riscos e plano de ação no painel: classificação no Inventário, categorias, plano e envio ao PGR */
@@ -3152,24 +3121,16 @@ function vPainel(){
    Documento para anexar no acompanhamento da ação do plano PLA202609SA20-30: relação das AEPs que contam na meta do mês,
    com datas e responsável, e o texto da "Situação" e o "Realizado (%)" prontos para copiar. As AEPs em si vão para o Teams. */
 const ordemSIG = (meses, m) => { const l = meses.filter(k => k >= "2026-10"); const i = l.indexOf(m); return i >= 0 ? i + 1 : null; };
-/* A evidência usa as AEPs PREVISTAS para o mês (plano) e se cada uma está concluída. Sem datas de realização e sem adiantamento. */
-const feitaEv = a => a.status === "concluida" || a.status === "revisao";
+/* Mesma conta do painel: o que foi realizado no mês contra a quantidade planejada, com a lista das AEPs. */
 function dadosEvidencia(mes){
-  const L = Object.values(S.aeps), D = dadosMeta(L), m = mes || D.atual, ordem = ordemSIG(D.meses, m);
-  const prev = mm => L.filter(a => mesPlan(a) === mm);
-  /* Mesma conta do acompanhamento da meta: o mês fecha com as realizadas que contam nele mais as canceladas previstas para ele. */
-  const X = D.acum.find(y => y.m === m) || { p: 0, c: 0, k: 0 };
-  const canc = prev(m).filter(cancelada), k = X.k, tr = X.c, c = tr - k, p = X.p;
-  const ordenar = l => l.sort((x, y) => idNum(x) - idNum(y));
-  const contam = ordenar(L.filter(a => D.conta[a.id] === m));
-  const lista = [...contam, ...ordenar(canc)];
-  const pend = ordenar(prev(m).filter(a => !cancelada(a) && !mesReal(a)));
-  const pct = p ? Math.round(tr / p * 100) : 0, teams = String((S.planoTeams || {})[m] || "").trim();
+  const D = dadosMeta(Object.values(S.aeps)), m = mes || D.atual, ordem = ordemSIG(D.meses, m);
+  const X = D.acum.find(y => y.m === m) || { p: 0, c: 0, pa: 0, ca: 0 }, p = X.p, c = X.c;
+  const lista = (D.lista[m] || []).slice().sort((x, y) => idNum(x) - idNum(y));
+  const pct = p ? Math.round(c / p * 100) : 0, teams = String((S.planoTeams || {})[m] || "").trim();
   const hist = D.acum.map(x => ({ m: x.m, p: x.p, c: x.m <= m ? x.c : null }));
-  const acm = hist.filter(y => y.m <= m), pa = acm.reduce((t, y) => t + y.p, 0), ca = acm.reduce((t, y) => t + y.c, 0), ac = pa ? Math.round(ca / pa * 100) : 0;
-  const txtCanc = k ? ` ${k} AEP(s) do mês foram canceladas com justificativa e estão identificadas no anexo: ${canc.map(a => `${a.numero} (${(a.cancel?.motivo || "").toLowerCase()})`).join("; ")}.` : "";
-  const texto = `${mesLongo(m).replace(/^./, x => x.toUpperCase())}: ${k ? `tratadas ${tr} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%), sendo ${c} realizada(s) em campo e ${k} cancelada(s) com justificativa` : `concluídas ${c} de ${p} Análises Ergonômicas Preliminares (AEP) previstas para o mês (${pct}%)`}.${txtCanc} Acumulado do plano até o mês: ${ca} de ${pa} (${ac}%). Relação das AEPs no documento anexo.${teams ? ` Documentos das AEPs disponíveis no Teams: ${teams}.` : " Documentos das AEPs disponíveis no Teams."}`;
-  return { D, m, lista, pend, p, c, k, tr, pct, ordem, teams, texto, pa, ca, ac, hist };
+  const pa = X.pa, ca = X.ca, ac = pa ? Math.round(ca / pa * 100) : 0;
+  const texto = `${mesLongo(m).replace(/^./, x => x.toUpperCase())}: realizadas ${c} de ${p} Análises Ergonômicas Preliminares (AEP) planejadas para o mês (${pct}%). Acumulado até o mês: ${ca} de ${pa} (${ac}%). Meta total: ${D.total} avaliações até ${mesLongo(D.meses[D.meses.length-1])}. Relação das AEPs no documento anexo.${teams ? ` Documentos das AEPs disponíveis no Teams: ${teams}.` : " Documentos das AEPs disponíveis no Teams."}`;
+  return { D, m, lista, p, c, pct, ordem, teams, texto, pa, ca, ac, hist };
 }
 function vEvidencia(){
   const E = dadosEvidencia(S.evMes), D = E.D;
@@ -3178,30 +3139,29 @@ function vEvidencia(){
       <label class="f"><span>Mês</span><select data-evmes="1">${D.meses.map(k => `<option value="${k}" ${k === E.m ? "selected" : ""}>${esc(mesLongo(k))}${ordemSIG(D.meses, k) ? ` · ordem ${ordemSIG(D.meses, k)} no SIG` : " · fora do SIG"}</option>`).join("")}</select></label>
       <label class="f span2"><span>Pasta das AEPs no Teams (opcional, entra no texto e no PDF)</span><input type="text" data-evteams="${E.m}" value="${esc(E.teams)}" placeholder="Cole aqui o link ou o caminho da pasta do mês"></label>
     </div>
-    <div class="pgrnum"><div><b>${E.tr} de ${E.p}</b><span>da meta de ${esc(mesLongo(E.m))} atendida${E.k ? ` (${E.c} realizadas + ${E.k} canceladas)` : ""}</span></div><div><b>${E.pct}%</b><span>Realizado (%) para o SIG</span></div><div><b>${E.ordem || "—"}</b><span>${E.ordem ? "ordem da ação no SIG" : "mês fora do SIG"}</span></div></div>
+    <div class="pgrnum"><div><b>${E.c} de ${E.p}</b><span>realizadas em ${esc(mesLongo(E.m))}</span></div><div><b>${E.pct}%</b><span>Realizado (%) para o SIG</span></div><div><b>${E.ordem || "—"}</b><span>${E.ordem ? "ordem da ação no SIG" : "mês fora do SIG"}</span></div></div>
     <label class="f"><span>Texto para o campo “Situação” do acompanhamento</span><textarea rows="4" readonly id="evtexto">${esc(E.texto)}</textarea></label>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" type="button" data-act="evCopiar">Copiar o texto</button><button class="btn small primary" type="button" data-act="evPDF" id="btnEvPDF" ${E.lista.length ? "" : "disabled"}>Baixar o PDF para anexar</button>
-      <span class="tiny muted">O PDF traz o gráfico do plano inteiro (concluídas só até o mês escolhido) e a lista das AEPs previstas no mês, sem datas e sem adiantamentos.</span></div>
+      <span class="tiny muted">O PDF traz o gráfico de todos os meses (realizado só até o mês escolhido) e a lista das AEPs realizadas no mês.</span></div>
   </div></div>`;
 }
 function graficoEvidencia(H, mRef){
   const n = H.length, bw = 18, gap = 4, slot = 60, top = 26, h = 120, W = 30 + n * slot, Hh = top + h + 30, max = Math.max(1, ...H.map(x => Math.max(x.p, x.c || 0))), y = v => top + h - v / max * h;
   const bar = (x0, v, cor, t) => v ? `<rect x="${x0}" y="${y(v)}" width="${bw}" height="${top + h - y(v)}" rx="3" fill="${cor}"><title>${t}</title></rect><text x="${x0 + bw / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#333">${v}</text>` : "";
-  return `<svg viewBox="0 0 ${W} ${Hh}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="AEPs previstas e concluídas por mês">
+  return `<svg viewBox="0 0 ${W} ${Hh}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="AEPs planejadas e realizadas por mês">
     <line x1="24" x2="${W - 4}" y1="${top + h}" y2="${top + h}" stroke="#999"/>
-    ${H.map((x, i) => { const x0 = 30 + i * slot + (slot - 2 * bw - gap) / 2; return `${bar(x0, x.p, "#c9c9c9", `${mesLongo(x.m)}: previstas ${x.p}`)}${bar(x0 + bw + gap, x.c, "#E8501E", `${mesLongo(x.m)}: concluídas ${x.c}`)}
+    ${H.map((x, i) => { const x0 = 30 + i * slot + (slot - 2 * bw - gap) / 2; return `${bar(x0, x.p, "#c9c9c9", `${mesLongo(x.m)}: planejado ${x.p}`)}${bar(x0 + bw + gap, x.c, "#E8501E", `${mesLongo(x.m)}: realizado ${x.c}`)}
       <text x="${30 + i * slot + slot / 2}" y="${top + h + 18}" text-anchor="middle" font-size="11" fill="#444" ${x.m === mRef ? 'font-weight="700"' : ""}>${mesRot(x.m)}</text>`; }).join("")}</svg>
-    <div style="font-size:8.5pt;color:#555;margin-top:2px"><span style="display:inline-block;width:10px;height:10px;background:#c9c9c9;margin-right:4px"></span>Previstas <span style="display:inline-block;width:10px;height:10px;background:#E8501E;margin:0 4px 0 12px"></span>Concluídas</div>`;
+    <div style="font-size:8.5pt;color:#555;margin-top:2px"><span style="display:inline-block;width:10px;height:10px;background:#c9c9c9;margin-right:4px"></span>Planejado <span style="display:inline-block;width:10px;height:10px;background:#E8501E;margin:0 4px 0 12px"></span>Realizado</div>`;
 }
 async function gerarPDFEvidencia(){
   const btn = $("#btnEvPDF"); if (btn){ btn.disabled = true; btn.textContent = "Preparando…"; }
   try {
     const E = dadosEvidencia(S.evMes), logo = (typeof logoDataURL === "function" ? await logoDataURL() : "") || "", hoje = new Date().toLocaleDateString("pt-BR");
     const nome = nomeArquivo(`Acompanhamento da meta de AEP - ${mesLongo(E.m)} - ${hoje.replace(/\//g, "-")}`);
-    const sitEv = a => cancelada(a) ? `Cancelada<div class="s">justificativa no quadro abaixo</div>`
-      : mesReal(a) ? `Realizada<div class="s">${esc(fmtData(dataReal(a)))}</div>` : esc(STATUS[a.status || "nao_iniciada"] || "");
-    const linha = (a, i) => `<tr><td class="c">${i + 1}</td><td class="mono">${esc(a.numero)}</td><td>${esc((a.meta?.cargo || "").trim())}${foraMeta(a) ? ` <span class="fm">fora da meta</span>` : ""}</td><td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? `<div class="s">${esc(a.meta.area)}</div>` : ""}</td><td class="c">${esc(mesRot(mesPlan(a)) || "—")}</td><td class="c">${sitEv(a)}</td></tr>`;
-    const linhas = E.lista.map(linha).join(""), linhasPend = E.pend.map(linha).join("");
+    const sitEv = a => `Realizada<div class="s">${esc(fmtData(dataReal(a)))}</div>`;
+    const linha = (a, i) => `<tr><td class="c">${i + 1}</td><td class="mono">${esc(a.numero)}</td><td>${esc((a.meta?.cargo || "").trim())}${foraMeta(a) ? ` <span class="fm">fora da meta</span>` : ""}</td><td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? `<div class="s">${esc(a.meta.area)}</div>` : ""}</td><td class="c">${sitEv(a)}</td></tr>`;
+    const linhas = E.lista.map(linha).join("");
     const css = `@page{size:A4;margin:14mm}body{font:9.5pt/1.4 Arial,sans-serif;color:#222}h1{font-size:15pt;margin:0 0 2px}h2{font-size:11pt;margin:12px 0 4px}p{margin:3px 0}
       .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #E8501E;padding-bottom:6px;margin-bottom:10px}
       .box{display:flex;gap:10px;margin:10px 0}.box div{flex:1;border:1px solid #ddd;border-radius:6px;padding:7px 9px}.box b{display:block;font-size:16pt}.box span{font-size:8.5pt;color:#555}
@@ -3211,16 +3171,12 @@ async function gerarPDFEvidencia(){
       table.just th,table.just td{text-align:left}table.just td.c{text-align:center;white-space:nowrap}h2{break-after:avoid;page-break-after:avoid}
       .tiny{font-size:7.5pt;line-height:1.35}.muted{color:#666}`;
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${css}</style></head><body>
-      <div class="head"><div><h1>Acompanhamento da meta de AEP</h1><p>${esc(S.config.empresa || "ArcelorMittal")}${S.config.unidade ? ` · ${esc(S.config.unidade)}` : " · Mina de Serra Azul"} · Plano PLA202609SA20-30 (SIG)${E.ordem ? ` · ação de ordem ${E.ordem}` : ""}</p><p><b>Mês de referência:</b> ${esc(mesLongo(E.m))} · emitido em ${hoje} · evidência de execução do mês e situação do plano</p></div>${logo ? `<img src="${logo}" alt="" style="height:30px">` : ""}</div>
-      <div class="box"><div><span>Previstas para o mês</span><b>${E.p}</b></div><div><span>Realizadas em campo</span><b>${E.c}</b></div>${E.k ? `<div><span>Canceladas com justificativa</span><b>${E.k}</b></div>` : ""}<div><span>Realizado</span><b>${E.pct}%</b></div><div><span>Acumulado do plano até o mês</span><b>${E.ca} de ${E.pa}</b></div></div>
-      <h2>Previstas x concluídas por mês</h2>${graficoEvidencia(E.hist, E.m)}<p class="s">Os meses seguintes mostram só o previsto no plano.</p>
-      <h2>Plano mês a mês</h2>${tabelaMesesHTML(E.D, E.m)}
-      <h2>AEPs que atenderam a meta de ${esc(mesLongo(E.m))}</h2>
-      <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhas}</tbody></table>
-      <p class="s" style="margin-top:6px">Regra de contagem do plano: cada AEP conta no mês para o qual foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois. A troca de mês entre duas AEPs fica registrada no sistema e mantém a quantidade de cada mês igual à do plano do SIG. A AEP cancelada conta no mês previsto dela e sua justificativa está no quadro ao fim deste documento.</p>
-      ${linhasPend ? `<h2>Previstas para ${esc(mesLongo(E.m))} ainda não realizadas</h2>
-      <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Mês previsto</th><th class="c">Situação</th></tr></thead><tbody>${linhasPend}</tbody></table>` : ""}
-      ${justCanceladasHTML(Object.values(S.aeps), E.m)}
+      <div class="head"><div><h1>Acompanhamento da meta de AEP</h1><p>${esc(S.config.empresa || "ArcelorMittal")}${S.config.unidade ? ` · ${esc(S.config.unidade)}` : " · Mina de Serra Azul"} · Plano PLA202609SA20-30 (SIG)${E.ordem ? ` · ação de ordem ${E.ordem}` : ""}</p><p><b>Mês de referência:</b> ${esc(mesLongo(E.m))} · emitido em ${hoje} · evidência de execução do mês</p></div>${logo ? `<img src="${logo}" alt="" style="height:30px">` : ""}</div>
+      <div class="box"><div><span>Planejado para o mês</span><b>${E.p}</b></div><div><span>Realizado no mês</span><b>${E.c}</b></div><div><span>Realizado</span><b>${E.pct}%</b></div><div><span>Acumulado até o mês</span><b>${E.ca} de ${E.pa}</b></div><div><span>Meta total</span><b>${E.D.total}</b></div></div>
+      <h2>Planejado e realizado por mês</h2>${graficoEvidencia(E.hist, E.m)}<p class="s">Os meses seguintes mostram só o planejado.</p>
+      ${tabelaMesesHTML(E.D, E.m)}
+      <h2>AEPs realizadas em ${esc(mesLongo(E.m))}</h2>
+      <table><thead><tr><th class="c">Nº</th><th>AEP</th><th>Cargo</th><th>Gerência / área</th><th class="c">Situação</th></tr></thead><tbody>${linhas}</tbody></table>
       ${justForaMetaHTML(Object.values(S.aeps))}
       <p class="s" style="margin-top:8px">Os documentos das AEPs ficam no Teams${E.teams ? ` (${esc(E.teams)})` : ""} e no sistema de AEP.</p>
       <div class="ass"><div>${esc(S.config.analista || "Responsável técnico")}<br><span class="s">${esc(S.config.registroAnalista || "")}</span></div><div>Gestor responsável pela ação</div></div></body></html>`;
@@ -3232,38 +3188,16 @@ async function gerarPDFEvidencia(){
 function tabelaMesesHTML(D, mes){
   const A = D.acum, cab = A.map(x => `<th${x.m === mes ? ' class="b"' : ""}>${esc(mesRot(x.m))}</th>`).join("");
   const linha = (rot, f, cls = "") => `<tr class="${cls}"><td>${rot}</td>${A.map(x => `<td class="${x.m === mes ? "b" : ""}">${f(x)}</td>`).join("")}</tr>`;
-  const vazio = x => x.m > D.atual;
+  const vazio = x => x.m > mes;
   return `<table class="mt"><thead><tr><th>Mês</th>${cab}</tr></thead><tbody>
-    ${linha("Planejadas", x => x.p || "")}
-    ${linha("Contam na meta", x => vazio(x) && !x.c ? "" : x.c)}
-    ${D.cancel ? linha("Canceladas", x => x.k || "") : ""}
-    ${linha("Planejadas somando os meses", x => x.pa, "sep")}
-    ${linha("Atendidas somando os meses", x => vazio(x) ? "" : x.ca)}
-    ${linha("Atendido até o mês", x => vazio(x) ? "" : (x.pa ? (x.ca / x.pa * 100).toFixed(1).replace(".", ",") + "%" : ""))}
+    ${linha("Planejado", x => x.p)}
+    ${linha("Realizado", x => vazio(x) ? "" : x.c)}
+    ${linha("Planejado somando os meses", x => x.pa, "sep")}
+    ${linha("Realizado somando os meses", x => vazio(x) ? "" : x.ca)}
   </tbody></table>
-  <p class="s">Cada AEP conta no mês para o qual foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois. <b>Planejadas</b>: a quantidade que o plano PLA202609SA20-30 do SIG pede no mês. <b>Contam na meta</b>: o que atendeu o mês, somando as AEPs previstas para ele que foram realizadas em campo e as canceladas com justificativa. <b>Planejadas somando os meses</b> e <b>Atendidas somando os meses</b>: as duas linhas acima somadas desde o começo do plano até cada mês. <b>Atendido até o mês</b>: a segunda soma dividida pela primeira.</p>`;
+  <p class="s">Meta replanejada em 28/12/2026, com base nos cargos que têm pessoas trabalhando na planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}. As AEPs já realizadas ou em andamento contam uma a uma, e cada cargo ainda não avaliado conta uma vez. De setembro a novembro de 2026 o planejado é igual ao realizado, porque o restante foi redistribuído de dezembro de 2026 a julho de 2027. As AEPs concluídas até 28/12/2026 ficam no mês em que já estavam contadas; as seguintes contam no mês em que o documento foi concluído.</p>`;
 }
-/* Justificativa das AEPs canceladas, para o PDF de acompanhamento da meta.
-   A cancelada fecha o mês previsto dela, então o motivo de cada uma precisa estar escrito no mesmo documento. */
-function justCanceladasHTML(L, mes){
-  const todas = L.filter(cancelada).map(completar)
-    .sort((x, y) => (mesPlan(x) || "9999-99").localeCompare(mesPlan(y) || "9999-99") || idNum(x) - idNum(y));
-  const C = mes ? todas.filter(a => mesPlan(a) === mes) : todas, outras = todas.length - C.length;
-  const por = {}; todas.filter(a => mesPlan(a) !== mes).forEach(a => { const k = mesPlan(a) || "sem mês"; por[k] = (por[k] || 0) + 1; });
-  const ondeTxt = esc(Object.keys(por).sort().map(k => `${k === "sem mês" ? "sem mês" : mesLongo(k)}: ${por[k]}`).join(", "));
-  const outrasTxt = !outras ? "" : `<p class="tiny muted" style="margin-top:6px">${outras === 1
-    ? `Outra AEP do plano foi cancelada com justificativa em mês ainda não encerrado (${ondeTxt}) e é detalhada no acompanhamento daquele mês.`
-    : `Outras ${outras} AEPs do plano foram canceladas com justificativa em meses ainda não encerrados (${ondeTxt}) e são detalhadas no acompanhamento de cada mês.`}</p>`;
-  if (!C.length) return outrasTxt;
-  const linhas = C.map(a => `<tr><td class="c">${esc(a.numero || "")}</td><td>${esc(a.meta?.cargo || "")}</td>
-    <td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</td>
-    <td class="c">${esc(mesPlan(a) ? mesLongo(mesPlan(a)) : "sem mês")}</td>
-    <td>${esc(a.cancel?.motivo || "")}${a.cancel?.obs ? `: ${esc(a.cancel.obs)}` : ""}</td>
-    <td class="c">${esc(fmtData(String(a.cancel?.em || "").slice(0, 10)))}</td></tr>`).join("");
-  return `<h2>Justificativa das ${C.length} AEP(s) cancelada(s) de ${esc(mesLongo(mes))}</h2>
-    <table class="just"><thead><tr><th>AEP</th><th>Cargo</th><th>Setor e área</th><th>Mês previsto</th><th>Motivo do cancelamento</th><th>Cancelada em</th></tr></thead><tbody>${linhas}</tbody></table>
-    <p class="tiny muted" style="margin-top:6px">A AEP cancelada permanece no plano e fecha o mês previsto dela, somada às realizadas em campo, porque em todos os casos acima não há análise a executar: o cargo deixou de existir na unidade, está sem efetivo, teve a atividade terceirizada, ou a análise já está contemplada em outra AEP indicada na justificativa. Nenhum cancelamento decorre de indisponibilidade de profissional ou de área, situação tratada como replanejamento de mês, com registro próprio.</p>${outrasTxt}`;
-}
+
 /* Justificativa das AEPs fora da meta, no mesmo PDF: elas aparecem no plano e no inventário,
    e quem lê o acompanhamento precisa saber por que não entraram na conta de nenhum mês. */
 function justForaMetaHTML(L){
@@ -3271,56 +3205,45 @@ function justForaMetaHTML(L){
   if (!F.length) return "";
   const linhas = F.map(a => `<tr><td class="c">${esc(a.numero || "")}</td><td>${esc(a.meta?.cargo || "")}</td>
     <td>${esc((a.meta?.setor || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</td>
-    <td class="c">${esc(mesPlan(a) ? mesLongo(mesPlan(a)) : "sem mês")}</td>
     <td>${esc(foraMetaTxt(a))}</td></tr>`).join("");
-  return `<h2>${F.length} AEP(s) fora da meta do plano</h2>
-    <table class="just"><thead><tr><th>AEP</th><th>Cargo</th><th>Setor e área</th><th>Mês da avaliação</th><th>Justificativa</th></tr></thead><tbody>${linhas}</tbody></table>
-    <p class="tiny muted" style="margin-top:6px">São cargos criados ou incluídos depois da aprovação do plano PLA202609SA20-30. A avaliação é executada, entra no inventário de riscos e gera plano de ação como qualquer outra, mas não altera a quantidade planejada nem a atendida de nenhum mês, porque o plano foi pactuado com os cargos existentes na data da aprovação.</p>`;
+  return `<h2>${F.length} AEP(s) fora da meta</h2>
+    <table class="just"><thead><tr><th>AEP</th><th>Cargo</th><th>Setor e área</th><th>Justificativa</th></tr></thead><tbody>${linhas}</tbody></table>
+    <p class="tiny muted" style="margin-top:6px">A avaliação é executada, entra no inventário de riscos e gera plano de ação como qualquer outra, mas não altera a quantidade planejada nem a realizada de nenhum mês.</p>`;
 }
-/* Lista do painel: previstas, concluídas, em andamento, em revisão, atrasadas ou todas */
-/* Recorte do plano. "Previstas" saiu da lista porque virou o filtro de Mês: Todas + novembro/2026 é a mesma coisa.
-   "Feitas que contam no mês" são as já realizadas que entram na meta do mês escolhido, inclusive as adiantadas. */
+/* Recorte da meta e mês em que a AEP conta */
 const P_LISTAS = [
   ["todas", "Todas", "a lista inteira, com os outros filtros"],
-  ["concluidas", "Feitas que contam no mês", "já realizadas e que entram na meta do mês escolhido"],
-  ["atrasadas", "Atrasadas", "o mês previsto já passou e a AEP ainda não foi feita"],
-  ["semmes", "Sem mês no plano", "AEPs sem mês previsto, normalmente criadas depois do plano"]
+  ["concluidas", "Realizadas na meta", "já fechadas; escolha o mês ao lado"],
+  ["faltam", "Faltam para a meta", "em andamento ou a iniciar, uma por avaliação que falta"],
+  ["naocontam", "Não contam na meta", "cargo já coberto por outra AEP ou sem ninguém no RH"]
 ];
 const rotPlano = t => (P_LISTAS.find(x => x[0] === t) || P_LISTAS[0])[1];
-/* meses escolhidos no painel: null = mês atual; "todo" = todo o período; lista = vários meses somados */
-const mesesPainel = D => S.pMeses === "todo" ? [] : (Array.isArray(S.pMeses) && S.pMeses.length ? S.pMeses.slice().sort() : [D.atual]);
-/* Em Previstas e Contam na meta, sem escolha o mês é o atual (é o que a meta cobra).
-   Em Todas e Atrasadas, sem escolha é todo o período: o filtro de mês só vale se você marcar algum. */
-const mesesRecorte = (D, t) => (t === "previstas" || t === "concluidas") ? mesesPainel(D) : (Array.isArray(S.pMeses) && S.pMeses.length ? S.pMeses.slice().sort() : []);
-const P_FILTROS = { previstas: "previstas", concluidas: "concluidas", atrasadas: "atrasadas" };
+const mesesRecorte = (D, t) => t === "faltam" || t === "naocontam" ? [] : (Array.isArray(S.pMeses) && S.pMeses.length ? S.pMeses.slice().sort() : []);
 const rotMeses = M => !M.length ? "" : M.length === 1 ? mesLongo(M[0]) : M.length <= 3 ? M.map(mesLongo).join(" + ") : `${M.length} meses (${mesRot(M[0])} a ${mesRot(M[M.length - 1])})`;
-function listaPainel(L, D, tipo, mes){
-  const M = Array.isArray(mes) ? mes : (mes ? [mes] : []);
+function listaPainel(L, D, tipo){
   switch (tipo){
-    case "previstas": return L.filter(a => M.length ? M.includes(mesPlan(a)) : !!mesPlan(a));
-    case "concluidas": return L.filter(a => mesReal(a) && (!M.length || M.includes(D.conta[a.id])));
-    case "andamento": return L.filter(a => a.status === "andamento");
-    case "revisao": return L.filter(a => a.status === "revisao");
-    case "atrasadas": return D.atrasadas;
+    case "concluidas": return L.filter(a => D.conta[a.id]);
+    case "faltam": return L.filter(a => { const x = D.porId[a.id]; return x && x.sit !== "feito"; });
+    case "naocontam": return L.filter(a => ativa(a) && !D.porId[a.id]);
     default: return L;
   }
 }
 function vRecorte(){
   const L = listaBase(), D = dadosMeta(aepsFiltradas()), t0 = S.fPlano || "todas", mes = mesesRecorte(D, t0);
-  const conta = t => porRecorte(L, D, t).length;
-  const semMes = t0 === "semmes";
-  return `<div class="f"><span>Plano <span class="faint" style="font-weight:400">uma opção</span></span>
+  const conta = t => porRecorte(t === "naocontam" ? listaBase(true) : L, D, t).length;
+  const semMes = t0 === "faltam" || t0 === "naocontam";
+  return `<div class="f"><span>Meta <span class="faint" style="font-weight:400">uma opção</span></span>
     <details class="msel" id="f-plano" ${S.drop === "f-plano" ? "open" : ""}><summary><span data-pl-rot>${esc(rotPlano(t0))}</span></summary>
-      <div class="msel-pop" role="group" aria-label="Recorte do plano">
-        <div class="msel-top"><b class="small">Recorte do plano</b><button type="button" class="btn ghost small" data-act="mselFechar">Fechar</button></div>
+      <div class="msel-pop" role="group" aria-label="Recorte da meta">
+        <div class="msel-top"><b class="small">Recorte da meta</b><button type="button" class="btn ghost small" data-act="mselFechar">Fechar</button></div>
         ${P_LISTAS.map(([k, t, d]) => `<label class="mselop"><input type="radio" name="fplano" data-pl="${k}" ${t0 === k ? "checked" : ""}><span>${esc(t)}<small>${esc(d)}</small></span><b>${conta(k)}</b></label>`).join("")}
       </div></details></div>
-  <div class="f"><span>Mês <span class="faint" style="font-weight:400">do plano</span></span>
+  <div class="f"><span>Mês <span class="faint" style="font-weight:400">em que conta</span></span>
     ${semMes ? `<div class="semfiltro">não se aplica</div>` : `<details class="msel" id="f-mes" ${S.drop === "f-mes" ? "open" : ""}><summary><span>${esc(mes.length ? rotMeses(mes) : "Todo o período")}</span></summary>
       <div class="msel-pop" role="group" aria-label="Meses">
         <div class="msel-top"><button type="button" class="btn ghost small" data-act="pMesAtual">Só o mês atual</button><button type="button" class="btn ghost small" data-act="mselFechar">Fechar</button></div>
         <label><input type="checkbox" data-pmesck="todo" ${!mes.length ? "checked" : ""}><span>Todo o período</span></label>
-        ${D.meses.map(m => `<label><input type="checkbox" data-pmesck="${m}" ${mes.includes(m) ? "checked" : ""}><span>${esc(mesLongo(m))}${m === D.atual ? " (mês atual)" : ""}</span><b>${L.filter(a => mesPlan(a) === m).length}</b></label>`).join("")}
+        ${D.meses.map(m => `<label><input type="checkbox" data-pmesck="${m}" ${mes.includes(m) ? "checked" : ""}><span>${esc(mesLongo(m))}${m === D.atual ? " (mês atual)" : ""}</span><b>${L.filter(a => D.conta[a.id] === m).length}</b></label>`).join("")}
         <span class="tiny muted" style="padding:4px 8px 2px">Marque um ou mais meses: a lista soma os meses marcados. Em “Feitas que contam no mês”, o mês é o da meta.</span></div></details>`}</div>`;
 }
 const atualizarRep = () => { const b = $("#repbox"); if (b) b.innerHTML = vRepPainel(); };
@@ -3337,8 +3260,8 @@ function vMesPlano(a){
 function vForaMeta(a){
   const m = a.foraMeta || null, f = !!m, ok = foraMeta(a);
   return `<div class="f spanall fmbox">
-    <label class="fmchk"><input type="checkbox" data-fmck ${f ? "checked" : ""}> <b>Não contabilizar esta AEP na meta do plano do SIG</b></label>
-    <p class="hint" style="margin:3px 0 0">Para cargo criado ou incluído depois da aprovação do plano PLA202609SA20-30. A AEP continua no inventário, nas gerências e no plano de ação; ela só não entra nas quantidades planejadas e atendidas de nenhum mês.</p>
+    <label class="fmchk"><input type="checkbox" data-fmck ${f ? "checked" : ""}> <b>Não contar esta AEP na meta</b></label>
+    <p class="hint" style="margin:3px 0 0">A AEP continua no inventário, nas gerências e no plano de ação; ela só não entra na quantidade planejada nem na realizada.</p>
     ${f ? `<label class="f" style="margin-top:8px"><span>Justificativa (obrigatória)</span>
       <textarea rows="3" data-fmtxt placeholder="Ex.: cargo incluído no PCMSO em 07/12/2026, após a aprovação do plano no SIG.">${esc(m.motivo || "")}</textarea>
       <span class="hint">${ok ? `${m.em ? `Registrado em ${fmtData(String(m.em).slice(0,10))}. ` : ""}Aparece na lista, no plano do SIG e no PDF da meta.`
@@ -4168,29 +4091,29 @@ async function gerarPDFTax(){
    A meta mora aqui: um cargo do efetivo, uma avaliação. O que a tela permite mexer é o agrupamento,
    porque planejar é uma coisa e fazer é outra: às vezes o Motorista I e o II fazem a mesma coisa e
    uma AEP cobre os dois, às vezes fazem coisas diferentes e cada um precisa da sua. */
-const CARGO_SIT = { feito: ["Cumprido", "done"], andamento: ["Em andamento", "draft"], aberta: ["AEP aberta", ""],
+const CARGO_SIT = { feito: ["Realizado", "done"], andamento: ["Em andamento", "draft"], aberta: ["Falta fazer", ""],
   cancelada: ["Só cancelada", "fora"], sem: ["Sem AEP", "fora"] };
-const CARGO_FILT = [["todos", "Todos"], ["sem", "Sem AEP"], ["aberta", "AEP aberta"],
-  ["andamento", "Em andamento"], ["feito", "Cumpridos"], ["mexidos", "Agrupamento mexido"]];
+const CARGO_FILT = [["todos", "Todos"], ["sem", "Sem AEP"], ["aberta", "Falta fazer"],
+  ["andamento", "Em andamento"], ["feito", "Realizados"], ["mexidos", "Agrupamento mexido"]];
 function vCargos(){
-  const C = dadosCargos(Object.values(S.aeps)), itens = cargoItens(C);
+  const C = dadosCargos(), itens = cargoItens(C);
   const cnt = st => C.itens.filter(x => x.sit === st).length;
   const opf = (k, r) => { const n = k === "todos" ? C.itens.length : k === "mexidos" ? C.itens.filter(x => x.g.sep || x.g.jun).length : cnt(k);
     return `<option value="${k}"${S.fCargo === k ? " selected" : ""}>${r} (${n})</option>`; };
   return `<div class="pagehead"><div><h1>Cargos</h1>
-      <p class="sub">Um cargo do efetivo, uma avaliação. A meta é de <b>${C.total}</b> cargos, pela planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}, com ${EFETIVO.pessoas} pessoas trabalhando. Nenhuma AEP tem mês a cumprir: a avaliação entra no mês em que o documento foi fechado.</p></div></div>
-  <div class="stats"><div class="stat"><b>${C.total}</b><span>Cargos na meta</span></div><div class="stat"><b>${C.feitos}</b><span>Cumpridos</span></div><div class="stat"><b>${C.andamento}</b><span>Em andamento</span></div><div class="stat"><b>${C.abertas}</b><span>Com AEP aberta</span></div><div class="stat"><b>${C.sem}</b><span>Sem AEP</span></div></div>
+      <p class="sub">A meta é de <b>${C.total}</b> avaliações. O que já foi feito ou começado conta uma a uma. Do que falta, conta uma por cargo com gente trabalhando, pela planilha do RH de ${esc(fmtData(EFETIVO.em))} (${EFETIVO.pessoas} pessoas).</p></div></div>
+  <div class="stats"><div class="stat"><b>${C.total}</b><span>Meta</span></div><div class="stat"><b>${C.feitos}</b><span>Realizadas</span></div><div class="stat"><b>${C.andamento}</b><span>Em andamento</span></div><div class="stat"><b>${C.abertas}</b><span>Cargos que faltam</span></div></div>
   <div class="panel" style="margin:12px 0"><div class="panel-b">
     <div class="melfilt">
       <select data-cargof="fCargo" aria-label="Situação do cargo">${CARGO_FILT.map(([k, r]) => opf(k, r)).join("")}</select>
-      <input type="search" data-cargobusca="1" value="${esc(S.qCargo || "")}" placeholder="Cargo, nome do RH ou número da AEP" aria-label="Procurar cargo">
+      <input type="text" data-cargobusca="1" value="${esc(S.qCargo || "")}" placeholder="Cargo, nome do RH ou número da AEP" aria-label="Procurar cargo">
     </div>
   </div></div>
-  <div id="cargoslista">${vCargoLista(itens)}</div>
+  <div id="cargoslista">${vCargoLista(itens, C.D)}</div>
   ${vCargosFora(C)}`;
 }
-function vCargoLista(itens){
-  return itens.length ? `<div class="crgrid">${itens.map(vCargoItem).join("")}</div>`
+function vCargoLista(itens, D){
+  return itens.length ? `<div class="crgrid">${itens.map(x => vCargoItem(x, D)).join("")}</div>`
     : `<p class="muted" style="padding:18px 0">Nenhum cargo neste filtro.</p>`;
 }
 /* Os itens que o filtro e a busca deixam passar, para a busca redesenhar só a lista. */
@@ -4203,19 +4126,32 @@ function cargoItens(C){
     return norm(x.g.n + " " + x.g.e + " " + x.g.c.map(c => c[0]).join(" ") + " " + x.aeps.map(a => a.numero + " " + (a.meta?.cargo || "")).join(" ")).includes(q);
   });
 }
-function vCargoItem(x){
+/* Uma linha por AEP: situação, como conta na meta e, na que ainda não começou, o botão de contar separada. */
+function vCargoAEP(a, D){
+  const st = a.status || "nao_iniciada", x = D.porId[a.id], sep = contaSozinha(a);
+  const bt = st !== "nao_iniciada" || foraMeta(a) ? "" : sep ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Não contar separada</button>`
+    : !x ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Contar separada</button>` : "";
+  return `<div class="crga"><button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>
+    <span class="crgx">${esc((a.meta?.cargo || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</span><span class="tiny ${x ? "" : "faint"}">${esc(txtMeta(a, D))}</span>${bt}</div>`;
+}
+function vCargoItem(x, D){
   const g = x.g, [rot, cls] = CARGO_SIT[x.sit] || ["", ""], ab = S.grAberto === g.id;
   const niveis = g.c.map(([c, p]) => `${esc(c)} <span class="faint">(${p})</span>`).join(" · ");
-  const aeps = x.aeps.length ? x.aeps.map(a => `<button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button> <span class="chip ${STATUS_CLS[a.status || "nao_iniciada"]}">${STATUS[a.status || "nao_iniciada"]}</span>`).join(" · ")
+  const aeps = x.aeps.length ? x.aeps.map(a => vCargoAEP(a, D)).join("")
     : `<span class="faint">nenhuma AEP aberta para este cargo</span>`;
   return `<div class="crg${ab ? " ab" : ""}">
     <div><div class="crgn">${esc(g.n)} <span class="chip ${cls}">${rot}</span>${g.sep ? ` <span class="chip">separado</span>` : ""}${g.jun ? ` <span class="chip">juntado</span>` : ""}</div>
       ${g.e ? `<div class="crge">${esc(g.e)}</div>` : ""}
-      <div class="crge">${g.p} pessoa(s) · ${niveis}</div>
+      <div class="crge">${g.p} pessoa(s) · ${niveis}${x.n > 1 ? ` · <b>conta ${x.n} na meta</b>` : ""}</div>
       <div class="crge" style="margin-top:4px">${aeps}</div>
       ${ab ? vCargoAcoes(x) : ""}</div>
     <div><button class="btn small" type="button" data-act="grAbrir" data-id="${esc(g.id)}">${ab ? "Fechar" : "Agrupamento"}</button></div>
   </div>`;
+}
+/* Quanto a meta ficaria se o cargo fosse separado por nível, pela mesma conta, sem gravar nada. */
+function metaSeSeparar(g){
+  const ant = S.grupos; S.grupos = { ...(ant || {}), sep: [...((ant || {}).sep || []), EF_GRUPOS[g.base].n] }; limparGrupos();
+  const n = metaTotal(); S.grupos = ant; limparGrupos(); return n;
 }
 /* Separar quebra o grupo em um por nível e a meta sobe. Juntar funde dois e a meta cai. Os dois ficam registrados. */
 function vCargoAcoes(x){
@@ -4226,7 +4162,7 @@ function vCargoAcoes(x){
         <button class="btn small" type="button" data-act="grDesfazer" data-k="jun:${esc(g.id)}">Desfazer a junção</button>`
       : g.sep ? `<p class="tiny">O grupo <b>${esc(base ? base.n : "")}</b> está separado por nível. ${esc((aj.motivo || {})["sep:" + (base ? base.n : "")] || "")}</p>
         <button class="btn small" type="button" data-act="grDesfazer" data-k="sep:${esc(base ? base.n : "")}">Voltar a contar como um cargo só</button>`
-      : g.c.length > 1 ? `<p class="tiny">No efetivo este cargo tem ${g.c.length} níveis e conta como um só. Se as atividades forem diferentes, separe: a meta passa de ${gruposEf().length} para ${gruposEf().length + g.c.length - 1} cargos.</p>
+      : g.c.length > 1 ? `<p class="tiny">No efetivo este cargo tem ${g.c.length} níveis e conta como um só. Se as atividades forem diferentes, separe: a meta passa de ${metaTotal()} para ${metaSeSeparar(g)}.</p>
         <label class="f"><span>Por que separar</span><input type="text" id="grmot" placeholder="ex.: o I opera em frente de lavra e o II só em pátio" value=""></label>
         <button class="btn small" type="button" data-act="grSeparar" data-id="${esc(g.id)}">Separar por nível</button>`
       : `<p class="tiny">Este cargo tem um nível só no efetivo, então não há o que separar.</p>`}
@@ -4238,11 +4174,10 @@ function vCargoAcoes(x){
 /* As AEPs de cargo que não tem mais ninguém trabalhando: saem da meta e ficam guardadas com o motivo. */
 function vCargosFora(C){
   if (!C.foraEf.length) return "";
-  return `<details class="panel" style="margin-top:18px"><summary><b>Fora da meta: cargo sem ninguém no efetivo</b><span class="tiny muted">${C.foraEf.length} AEP(s)</span></summary>
-    <div class="resumo-b"><p class="tiny muted">Estas AEPs são de cargo que não aparece na planilha de efetivo de ${esc(fmtData(EFETIVO.em))}. Elas não contam na meta e não aparecem na lista por padrão, mas continuam guardadas com tudo que já foi feito nelas.</p>
-    <div class="tablewrap"><table class="list"><thead><tr><th>AEP</th><th>Cargo</th><th>Situação</th></tr></thead><tbody>
-    ${C.foraEf.map(a => `<tr><td><button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button></td><td>${esc(a.meta?.cargo || "")}</td><td><span class="chip ${STATUS_CLS[a.status || "nao_iniciada"]}">${STATUS[a.status || "nao_iniciada"]}</span></td></tr>`).join("")}
-    </tbody></table></div></div></details>`;
+  const D = C.D;
+  return `<details class="panel" style="margin-top:18px"><summary><b>Cargo sem ninguém na planilha do RH</b><span class="tiny muted">${C.foraEf.length} AEP(s), ${C.foraEf.filter(a => D.porId[a.id]).length} na meta</span></summary>
+    <div class="resumo-b"><p class="tiny muted">A que já foi feita ou começada conta na meta com o nome da AEP. As outras ficam guardadas e não contam.</p>
+    ${C.foraEf.map(a => vCargoAEP(a, D)).join("")}</div></details>`;
 }
 /* ---------------- ORGANOGRAMA ----------------
    config/organograma = { pessoas: { id: { nome, nivel, cargo, email, telefone, chefe, setores[] } }, aepSup: { idAEP: idPessoa } }
@@ -4726,7 +4661,7 @@ function st1(){
     ${fld("meta.setor","Setor",{req:1,cls:"span2"})}${fld("meta.area","Área",{cls:"span2"})}
     <div class="spanall" id="setorcop">${vSetorCop()}</div>
     ${fld("meta.analista","Responsável técnico",{req:1,cls:"span2"})}${fld("meta.registroAnalista","Qualificação / registro",{cls:"span2"})}
-    ${vMesPlano(S.draft)}${vSupAEP(S.draft)}
+    ${vSupAEP(S.draft)}
     ${vForaMeta(S.draft)}
     ${vNotasCampo(S.draft)}
     ${fld("trabalho.sumaria","Descrição sumária da atividade",{area:1,rows:9,req:1,cls:"spanall"})}
@@ -5380,13 +5315,16 @@ function medidasDoItem(n){
 }
 function dadosGerencia(setor){
   const sl = listaSetores(setor);
-  const todas = Object.values(S.aeps).filter(a => !sl.length || sl.includes(setorNome(a))).map(completar).sort((a, b) => idNum(a) - idNum(b));
+  const noSetor = Object.values(S.aeps).filter(a => !sl.length || sl.includes(setorNome(a))), M = dadosMeta(noSetor);
+  /* O tamanho da gerência é a meta dela: as avaliações que contam, sem as repetidas, as canceladas e as sem ninguém no RH. */
+  const todas = M.itens.filter(x => x.a).map(x => completar(x.a)).sort((a, b) => idNum(a) - idNum(b));
   const st = { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0, cancelada: 0 }; todas.forEach(a => st[a.status || "nao_iniciada"]++);
-  const val = todas.filter(a => a.status === "concluida" || a.status === "revisao");
+  const val = noSetor.filter(feitaAEP).map(completar).sort((a, b) => idNum(a) - idNum(b));
   const itens = {}, hz = {}, cat = {}, recs = {}, aet = [], areas = {};
-  todas.forEach(a => { const k = (a.meta?.area || "").trim() || "Sem área"; const r = areas[k] = areas[k] || { nome: k, st: { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0, cancelada: 0 }, tot: 0, ck: 0, hz: 0, cargosCk: 0 }; r.tot++; r.st[a.status || "nao_iniciada"]++; });
+  const novaArea = k => ({ nome: k, st: { concluida: 0, revisao: 0, andamento: 0, nao_iniciada: 0, cancelada: 0 }, tot: 0, ck: 0, hz: 0, cargosCk: 0 });
+  todas.forEach(a => { const k = (a.meta?.area || "").trim() || "Sem área"; const r = areas[k] = areas[k] || novaArea(k); r.tot++; r.st[a.status || "nao_iniciada"]++; });
   val.forEach(a => {
-    const sims = ckCriticos(a), ar = areas[(a.meta?.area || "").trim() || "Sem área"];
+    const sims = ckCriticos(a), kA = (a.meta?.area || "").trim() || "Sem área", ar = areas[kA] = areas[kA] || novaArea(kA);
     ar.ck += sims.length; ar.hz += (a.perigos||[]).length; if (sims.length) ar.cargosCk++;
     sims.forEach(({c, n}) => { (itens[n] = itens[n] || []).push({ a, obs: String(c.obs||"").trim() }); });
     new Set((a.perigos||[]).map(h => h.codigo)).forEach(cd => { hz[cd] = (hz[cd]||0) + 1; });
@@ -5406,8 +5344,7 @@ function dadosGerencia(setor){
 }
 function gerHTML(setor, opt = {}){
   const D = dadosGerencia(setor), tot = D.todas.length, nVal = D.val.length;
-  /* AEP tratada = realizada em campo ou cancelada com justificativa. As duas fecham a linha do plano. */
-  const nTrat = nVal + D.st.cancelada, pct = tot ? Math.round(nTrat / tot * 100) : 0;
+  const nTrat = D.st.concluida + D.st.revisao, pct = tot ? Math.round(nTrat / tot * 100) : 0;
   const totHz = D.val.reduce((s, a) => s + (a.perigos||[]).length, 0);
   const rot = { concluida: "Concluídas", revisao: "Em revisão", andamento: "Em andamento", cancelada: "Canceladas", nao_iniciada: "Não iniciadas" };
   const pctTxt = v => tot ? `${Math.round(v / tot * 100)}%` : "0%";
@@ -5425,7 +5362,7 @@ function gerHTML(setor, opt = {}){
       ${x.obs.length ? `<div><div class="g-lbl">O que foi visto</div>${x.obs.map(o => `<p class="g-quote">${esc(curto(o, 150, true))}</p>`).join("")}</div>` : ""}
       <div><div class="g-lbl">Onde</div><div class="g-chips">${x.l.slice(0, 5).map(y => `<span class="g-chip">${esc(y.a.meta?.cargo||y.a.numero)}</span>`).join("")}${x.l.length > 5 ? `<span class="g-chip">+${x.l.length - 5}</span>` : ""}</div></div>
       <div><div class="g-lbl">O que a gerência pode fazer</div><p class="g-quote">Corrigir a condição pelo Plano de Ação das AEPs desses cargos.</p>${medidasDoItem(x.n).length ? `<ul class="g-todo">${medidasDoItem(x.n).map(m => `<li>${esc(maiusc(m))}</li>`).join("")}</ul>` : ""}</div></div>`;
-  const mini = r => `<div class="g-mini"><span class="s">${ST_ORD.map(k => r.st[k] ? `<i style="width:${r.st[k] / r.tot * 100}%;background:${ST_COR[k]}"></i>` : "").join("")}</span><b>${Math.round((r.st.concluida + r.st.revisao + r.st.cancelada) / r.tot * 100)}%</b></div>`;
+  const mini = r => `<div class="g-mini"><span class="s">${ST_ORD.map(k => r.st[k] ? `<i style="width:${r.st[k] / r.tot * 100}%;background:${ST_COR[k]}"></i>` : "").join("")}</span><b>${Math.round((r.st.concluida + r.st.revisao + r.st.cancelada) / Math.max(1, r.tot) * 100)}%</b></div>`;
   const pend = D.todas.filter(a => !(a.status === "concluida" || a.status === "revisao") && !cancelada(a));
   const ultima = D.val.map(a => a.concluidoEm ? new Date(a.concluidoEm) : null).filter(Boolean).sort((x, y) => y - x)[0];
   return `<div class="ger">
@@ -5440,7 +5377,7 @@ function gerHTML(setor, opt = {}){
   <div class="g-grid g-two">
     <div class="g-card"><p class="g-sec">Andamento das avaliações</p><p class="g-sub">Situação das ${tot} AEPs da gerência.</p>
       <div class="g-stack" role="img" aria-label="${ST_ORD.map(k => `${rot[k]}: ${D.st[k]}`).join(", ")}">${ST_ORD.filter(k => D.st[k]).map(k => `<i style="width:${D.st[k] / Math.max(1, tot) * 100}%;background:${ST_COR[k]}" title="${rot[k]}: ${D.st[k]}"></i>`).join("")}</div>
-      <div class="g-leg">${ST_ORD.map(k => `<span><i style="background:${ST_COR[k]}${k === "nao_iniciada" ? ";border:1px solid var(--g-rule)" : ""}"></i>${rot[k]} <b>${D.st[k]}</b></span>`).join("")}</div>
+      <div class="g-leg">${ST_ORD.filter(k => k !== "cancelada").map(k => `<span><i style="background:${ST_COR[k]}${k === "nao_iniciada" ? ";border:1px solid var(--g-rule)" : ""}"></i>${rot[k]} <b>${D.st[k]}</b></span>`).join("")}</div>
       <div class="g-mini-st"><div><b>${tot - nVal}</b><span>AEPs que faltam</span></div><div><b>${ultima ? ultima.toLocaleDateString("pt-BR") : "—"}</b><span>última AEP concluída</span></div><div><b>${D.areas.filter(r => r.st.concluida + r.st.revisao === r.tot).length} de ${D.areas.length}</b><span>áreas com todas as AEPs realizadas</span></div></div></div>
     <div class="g-card"><p class="g-sec">Próximos passos</p><p class="g-sub">O que a gerência pode encaminhar agora.</p><ol class="g-steps">${passos.map((p, i) => `<li><span class="n">${i + 1}</span><span>${p}</span></li>`).join("")}</ol></div>
   </div>
@@ -5552,7 +5489,7 @@ const GX_CSS = `
 `;
 function gerExecHTML(setor, opt = {}){
   const D = dadosGerencia(setor), tot = D.todas.length, nVal = D.val.length;
-  const nTrat = nVal + D.st.cancelada, pct = tot ? Math.round(nTrat / tot * 100) : 0;
+  const nTrat = D.st.concluida + D.st.revisao, pct = tot ? Math.round(nTrat / tot * 100) : 0;
   const totHz = D.val.reduce((s, a) => s + (a.perigos||[]).length, 0), faltam = D.st.andamento + D.st.nao_iniciada;
   const ring = (() => { const r = 54, c = 2 * Math.PI * r, f = tot ? nTrat / tot : 0;
     return `<svg class="ring" width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="${pct}% dos cargos avaliados"><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--x-track)" stroke-width="14"/>${f ? `<circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--x-o1)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 66 66)" style="-webkit-print-color-adjust:exact;print-color-adjust:exact"/>` : ""}<text x="66" y="74" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor">${pct}%</text></svg>`; })();
@@ -5574,7 +5511,7 @@ function gerExecHTML(setor, opt = {}){
     <div class="gx-box"><h2>${ico("check")}Avaliações da área</h2>
       <div class="gx-prog">${ring}<div><div class="big">${nTrat} <small>de ${tot}</small></div><div class="cap">AEPs ${D.st.cancelada ? "tratadas" : "realizadas"}</div><div class="cap" style="font-size:12px;opacity:.8">${D.st.concluida} concluída(s)${D.st.revisao ? `, ${D.st.revisao} em revisão` : ""}${D.st.cancelada ? `, ${D.st.cancelada} cancelada(s) com justificativa` : ""}</div></div></div>
       <div class="gx-stack" role="img" aria-label="${ST_ORD.map(k => `${ROT[k]}: ${D.st[k]}`).join(", ")}">${ST_ORD.filter(k => D.st[k]).map(k => `<i style="width:${D.st[k] / Math.max(1, tot) * 100}%;background:${COR[k]}"></i>`).join("")}</div>
-      <div class="gx-leg">${ST_ORD.filter(k => D.st[k] || k !== "revisao").map(k => `<span><i style="background:${COR[k]}${k === "nao_iniciada" ? ";outline:1px solid var(--x-rule)" : ""}"></i>${ROT[k]} ${D.st[k]}</span>`).join("")}</div></div>
+      <div class="gx-leg">${ST_ORD.filter(k => D.st[k] || (k !== "revisao" && k !== "cancelada")).map(k => `<span><i style="background:${COR[k]}${k === "nao_iniciada" ? ";outline:1px solid var(--x-rule)" : ""}"></i>${ROT[k]} ${D.st[k]}</span>`).join("")}</div></div>
     <div class="gx-tiles">
       ${tile("play", D.st.andamento, "em andamento")}
       ${tile("hourglass", D.st.nao_iniciada, "não iniciadas")}
@@ -5636,7 +5573,7 @@ function gerPend(L){
   const prox = abertos.filter(m => !venc.includes(m) && !def.includes(m) && m.prazo <= lim);
   const resto = abertos.filter(m => !venc.includes(m) && !def.includes(m) && !prox.includes(m));
   const validar = itens.filter(m => !abertaSit(m.sit) && m.conc && !String(m.efic || "").trim());
-  const pend = L.filter(a => !fechadaAEP(a) && !cancelada(a)).map(completar).sort((x, y) => idNum(x) - idNum(y));
+  const pend = dadosMeta(L).itens.filter(x => x.a && x.sit !== "feito").map(x => completar(x.a)).sort((x, y) => idNum(x) - idNum(y));
   const ord = l => l.slice().sort((x, y) => (x.prazo || "9") < (y.prazo || "9") ? -1 : 1);
   return { itens, abertos, venc: ord(venc), def, prox: ord(prox), resto: ord(resto), validar, pend, fech,
     nTot: abertos.length + pend.length };
@@ -5659,8 +5596,7 @@ function gerLinhas(l, cab, cls){
    o que está estragado, o que está em aberto e onde está concentrado. */
 function gerRetrato(L, P){
   const ativas = L.filter(ativa), R = dadosRiscos(ativas);
-  const tot = L.length, fe = P.fech.length, canc = L.filter(cancelada).length;
-  const pct = tot ? Math.round((fe + canc) / tot * 100) : 0;
+  const M = dadosMeta(L), tot = M.total, fe = M.feitas, pct = tot ? Math.round(fe / tot * 100) : 0;
   const cat = cn => R.cats.find(c => c[0] === cn)?.[1] || 0;
   const alto = cat("Risco substancial") + cat("Risco intolerável");
   const desv = P.abertos.filter(m => m.kind === "desv").length;
@@ -5668,18 +5604,18 @@ function gerRetrato(L, P){
   const semClass = R.X.filter(x => x.r.sit === "lacuna" || (!x.r.cat && !x.r.desvio && !x.r.corr)).length;
   const areas = {};
   const bal = k => areas[k] = areas[k] || { nome: k, ab: 0, falta: 0 };
-  L.forEach(a => { if (!fechadaAEP(a) && !cancelada(a)) bal(areaRot(a)).falta++; });
+  P.pend.forEach(a => bal(areaRot(a)).falta++);
   P.abertos.forEach(m => bal(areaRot(m.a)).ab++);
   const foco = Object.values(areas).map(r => ({ ...r, n: r.ab + r.falta })).filter(r => r.n).sort((x, y) => y.n - x.n || y.ab - x.ab).slice(0, 8);
-  return { R, tot, fe, canc, pct, alto, desv, corr, semClass, foco, pgr: R.ok.length, cat };
+  return { R, tot, fe, pct, alto, desv, corr, semClass, foco, pgr: R.ok.length, cat };
 }
 const areaRot = a => (a.meta?.area || "").trim() || "Sem área";
 function gerCards(G, P){
   const card = (rot, val, sub, cls) => `<div class="gq ${cls || ""}"><span class="gq-r">${rot}</span><b>${val}</b><span class="gq-s">${sub}</span></div>`;
   const barra = `<span class="gq-bar"><i style="width:${G.pct}%"></i></span>`;
   return `<div class="gq-band">
-    <div class="gq destaque"><span class="gq-r">AEPs do plano</span><b>${G.fe}<span class="gq-de"> de ${G.tot}</span></b>
-      ${barra}<span class="gq-s">${G.pct}% tratadas${G.canc ? ` · ${G.canc} cancelada(s)` : ""}${G.tot - G.fe - G.canc ? ` · faltam ${G.tot - G.fe - G.canc}` : ""}</span></div>
+    <div class="gq destaque"><span class="gq-r">Meta de AEPs</span><b>${G.fe}<span class="gq-de"> de ${G.tot}</span></b>
+      ${barra}<span class="gq-s">${G.pct}% realizadas${G.tot - G.fe ? ` · faltam ${G.tot - G.fe}` : ""}</span></div>
     ${card("Perigos no inventário", G.pgr, `${G.R.enviados} enviado(s) ao PGR · ${G.R.prontos} a enviar`)}
     ${card("Risco substancial ou intolerável", G.alto, G.alto ? "exigem ação com prazo" : "nenhum nesta gerência", G.alto ? "bad" : "")}
     ${card("Desvios de conservação", G.desv, G.desv ? "item estragado a repor ou reparar" : "nada pendente", G.desv ? "warn" : "")}
@@ -5717,7 +5653,7 @@ function gerPainel(L, sel){
        P.pend.length ? `${P.pend.length} AEP(s) ainda a realizar` : ""].filter(Boolean).join(" · ") + ".";
   return `<div class="gp">
     <div class="gp-cab"><div><h2>${esc(nome)}</h2>
-      <p>${ger ? `${esc(ger.cargo || NIVEL_ROT[ger.nivel])}: <b>${esc(ger.nome)}</b> · ` : ""}${L.length} cargo(s) · ${nFech} AEP(s) realizada(s) · atualizado em ${new Date().toLocaleDateString("pt-BR")}</p></div>
+      <p>${ger ? `${esc(ger.cargo || NIVEL_ROT[ger.nivel])}: <b>${esc(ger.nome)}</b> · ` : ""}${G.fe} de ${G.tot} AEPs realizadas · atualizado em ${new Date().toLocaleDateString("pt-BR")}</p></div>
       ${sel.length ? `<button class="btn small" type="button" data-act="gerTodas">Ver todas as gerências</button>` : ""}</div>
     <p class="gp-frase ${P.venc.length ? "alerta" : P.nTot ? "" : "ok"}">${frase}</p>
     ${gerCards(G, P)}
@@ -5739,9 +5675,9 @@ function gerComparativo(){
   const linhas = Object.keys(arv).sort((x, y) => x.localeCompare(y, "pt-BR")).map(nome => {
     const L = Object.values(S.aeps).filter(a => setorNome(a) === nome).map(completar);
     const P = gerPend(L), G = gerRetrato(L, P);
-    return { nome, tot: L.length, fech: P.fech.length, venc: P.venc.length, def: P.def.length, ab: P.abertos.length,
+    return { nome, tot: G.tot, fech: G.fe, venc: P.venc.length, def: P.def.length, ab: P.abertos.length,
       pend: P.pend.length, pgr: G.pgr, alto: G.alto, desv: G.desv, pct: G.pct };
-  }).sort((x, y) => y.venc - x.venc || y.def - x.def || y.ab - x.ab || x.nome.localeCompare(y.nome, "pt-BR"));
+  }).filter(r => r.tot || r.fech || r.ab || r.pgr).sort((x, y) => y.venc - x.venc || y.def - x.def || y.ab - x.ab || x.nome.localeCompare(y.nome, "pt-BR"));
   const tv = linhas.reduce((t, r) => t + r.venc, 0), td = linhas.reduce((t, r) => t + r.def, 0);
   return `<div class="gp">
     <p class="gp-frase ${tv ? "alerta" : "ok"}">${tv ? `<b>${tv} ação(ões) com prazo vencido</b> em ${linhas.filter(r => r.venc).length} gerência(s)${td ? `, e ${td} sem responsável ou prazo` : ""}.` : `<b>Nenhuma ação vencida nas gerências.</b>${td ? ` ${td} ainda sem responsável ou prazo.` : ""}`} Escolha a gerência para ver o que é dela.</p>
@@ -5755,12 +5691,12 @@ function gerComparativo(){
     </tbody></table></div></div></div>`;
 }
 function gerCorpo(){
-  const L = aepsFiltradas().sort((x, y) => (ST_ORDEM[x.status || "nao_iniciada"] - ST_ORDEM[y.status || "nao_iniciada"]) || idNum(x) - idNum(y));
+  let L = aepsFiltradas().sort((x, y) => (ST_ORDEM[x.status || "nao_iniciada"] - ST_ORDEM[y.status || "nao_iniciada"]) || idNum(x) - idNum(y));
   const mel = itensPlanoDe(L.filter(fechadaAEP).map(completar)).filter(m => m.sit !== "Não se aplica")
     .sort((x, y) => (abertaSit(y.sit) - abertaSit(x.sit)) || MEL_PRIO.indexOf(x.prio) - MEL_PRIO.indexOf(y.prio) || idNum(x.a) - idNum(y.a) || KIND_ORD[x.kind] - KIND_ORD[y.kind]);
   const nR = mel.filter(m => m.kind === "risco" && abertaSit(m.sit)), prioChip = m => `<span class="prio-fixa prio-${m.prio}">${esc(m.prio)}${m.pc ? ` (${m.pc})` : ""}</span>`;
   const dataC = a => { const x = a.concluidoPrimeiro || a.concluidoEm; return (a.status === "concluida" || a.status === "revisao") && x ? fmtData(String(x).slice(0,10)) : "—"; };
-  const sel = setoresSel();
+  const sel = setoresSel(), M = dadosMeta(aepsFiltradas()); L = L.filter(a => M.porId[a.id] || feitaAEP(a));
   return `<style>${GX_CSS}</style>
   ${sel.length ? gerPainel(L, sel) : gerComparativo()}
   <details class="panel gerlista" style="margin-top:16px"><summary class="panel-h" style="cursor:pointer"><b>Resumo de andamento${sel.length ? " da gerência" : ""}</b><span class="tiny muted">é o que sai no PDF para a gerência</span></summary>
@@ -6010,54 +5946,46 @@ function linhasLigacao(){
   });
   return out;
 }
-/* Refaz o Planejamento AEP no formato do SIG (ID AEP, EG, Setor, Área, Cargo, Data final) e lista o que mudou
-   em relação ao plano que já está lançado lá (PLANO_PADRAO): datas replanejadas, AEPs canceladas e AEPs novas. */
-const PLANO_COLS = ["ID AEP", "EG", "SETOR", "ÁREA", "CARGO", "Data Final (Quando)", "SITUAÇÃO"];
-const MUD_COLS = ["ID AEP", "Cargo", "No plano do SIG", "Agora no sistema", "O que fazer no SIG", "Motivo", "Mudou em"];
-const sitPlanoSIG = a => cancelada(a) ? `Cancelada: ${a.cancel?.motivo || ""}${a.cancel?.obs ? ` (${a.cancel.obs})` : ""}`
-  : mesReal(a) ? `Realizada em ${fmtData(dataReal(a))}` : "Prevista";
-const linhaPlanoSIG = a => [String(a.numero || "").trim(), gheDe(a) || "", (a.meta?.setor || "").trim(), (a.meta?.area || "").trim(), (a.meta?.cargo || "").trim(), mesPlan(a) ? mesLongo(mesPlan(a)) : "", sitPlanoSIG(a)];
-function linhasPlanoSIG(){
-  return Object.values(S.aeps).map(completar)
-    .sort((p, q) => (mesPlan(p) || "9999-99").localeCompare(mesPlan(q) || "9999-99") || idNum(p) - idNum(q))
-    .map(linhaPlanoSIG);
+/* Plano para o SIG: a quantidade de cada mês, as avaliações que formam a meta e as AEPs que não contam, com o motivo.
+   A terceira aba é a explicação de por que a meta mudou. */
+const PLANO_COLS = ["ID AEP", "EG", "SETOR", "ÁREA", "CARGO", "CARGO NO RH", "SITUAÇÃO", "MÊS EM QUE CONTOU"];
+const NAOCONTA_COLS = ["ID AEP", "EG", "SETOR", "ÁREA", "CARGO", "MOTIVO"];
+const baseLinhaSIG = a => [String(a.numero || "").trim(), gheDe(a) || "", (a.meta?.setor || "").trim(), (a.meta?.area || "").trim(), (a.meta?.cargo || "").trim()];
+const rhDoGrupo = g => g ? g.c.map(c => c[0]).join(", ") : "não está na planilha do RH";
+function linhasPlanoSIG(D){
+  const rot = { feito: "Realizada", andamento: "Em andamento", aberta: "A realizar", sem: "A realizar" };
+  return D.itens.slice().sort((p, q) => (p.a ? idNum(p.a) : 9999) - (q.a ? idNum(q.a) : 9999))
+    .map(x => [...(x.a ? baseLinhaSIG(completar(x.a)) : ["", "", "", x.g.u || "", x.g.e || x.g.n]), rhDoGrupo(x.g), rot[x.sit], x.mes ? mesLongo(x.mes) : ""]);
 }
-function linhasMudancaSIG(){
-  const out = [];
-  Object.values(S.aeps).map(completar).sort((p, q) => idNum(p) - idNum(q)).forEach(a => {
-    const n = String(a.numero || "").trim(), cargo = (a.meta?.cargo || "").trim();
-    const orig = PLANO_PADRAO[n] || "", atual = mesPlan(a);
-    const rem = (S.planoRem || []).filter(r => r.n === n).slice(-1)[0];
-    if (cancelada(a)){
-      if (orig) out.push([n, cargo, mesLongo(orig), "Cancelada", "Manter a linha e marcar como cancelada com justificativa", `${a.cancel?.motivo || ""}${a.cancel?.obs ? ": " + a.cancel.obs : ""}`, fmtData(String(a.cancel?.em || "").slice(0, 10))]);
-      return;
-    }
-    if (!orig){ out.push([n, cargo, "não está no SIG", atual ? mesLongo(atual) : "sem mês", `Incluir no plano${atual ? " com data " + mesLongo(atual) : ""}`, "AEP criada depois do lançamento do plano", fmtData(String(a.criadoEm || "").slice(0, 10))]); return; }
-    if (atual && atual !== orig) out.push([n, cargo, mesLongo(orig), mesLongo(atual), `Mudar a data final para ${mesLongo(atual)}`, rem ? (rem.motivo || "") : "Ajuste de planejamento", rem ? fmtData(String(rem.em || "").slice(0, 10)) : ""]);
-  });
-  return out;
+function linhasNaoConta(D){
+  return Object.values(S.aeps).filter(a => !D.porId[a.id]).sort((p, q) => idNum(p) - idNum(q)).map(a0 => { const a = completar(a0), g = grupoDaAEP(a), r = g && D.repG[g.id];
+    const mot = cancelada(a) ? `Cancelada: ${a.cancel?.motivo || ""}${a.cancel?.obs ? ` (${a.cancel.obs})` : ""}` : foraMeta(a) ? foraMetaTxt(a)
+      : !g ? `Cargo sem ninguém trabalhando na planilha de efetivo do RH de ${fmtData(EFETIVO.em)}`
+      : r ? `Mesmo cargo do RH da ${r.a.numero}, que já está na meta` : "Cargo sem avaliação prevista";
+    return [...baseLinhaSIG(a), mot]; });
 }
 async function exportarPlanoSIG(){
   const btn = $("#btnPlanoX"); if (btn){ btn.disabled = true; btn.textContent = "Gerando…"; }
   try {
-    const X = await carregarXLSX(), linhas = linhasPlanoSIG(), mud = linhasMudancaSIG();
-    const ws = X.utils.aoa_to_sheet([PLANO_COLS, ...linhas]);
-    ws["!cols"] = [10, 10, 30, 46, 46, 18, 40].map(w => ({ wch: w })); ws["!autofilter"] = { ref: `A1:G${linhas.length + 1}` };
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "PLANEJAMENTO");
-    const wm = X.utils.aoa_to_sheet([MUD_COLS, ...(mud.length ? mud : [["—", "", "", "", "Nada mudou em relação ao plano do SIG", "", ""]])]);
-    wm["!cols"] = [10, 46, 18, 18, 40, 44, 12].map(w => ({ wch: w })); X.utils.book_append_sheet(wb, wm, "O QUE MUDOU");
+    const X = await carregarXLSX(), D = dadosMeta(Object.values(S.aeps)), linhas = linhasPlanoSIG(D), nao = linhasNaoConta(D);
+    const wb = X.utils.book_new(), aba = (nome, L, w, filtro) => { const ws = X.utils.aoa_to_sheet(L); ws["!cols"] = w.map(x => ({ wch: x }));
+      if (filtro) ws["!autofilter"] = { ref: `A1:${String.fromCharCode(64 + w.length)}${L.length}` }; X.utils.book_append_sheet(wb, ws, nome); };
+    aba("META POR MÊS", [["MÊS", "PLANEJADO", "REALIZADO"], ...D.acum.map(x => [mesLongo(x.m), x.p, x.m > D.atual ? "" : x.c]), ["Total", D.total, D.feitas], [],
+      ["Como a meta foi formada", "QUANTIDADE"], ["AEPs realizadas", D.feitas], ["AEPs em andamento", D.andamento], ["Avaliações a iniciar", D.abertas], ["Meta", D.total]], [30, 14, 14]);
+    aba("AVALIAÇÕES DA META", [PLANO_COLS, ...linhas], [10, 10, 30, 42, 46, 46, 16, 20], true);
+    aba("NÃO CONTAM NA META", [NAOCONTA_COLS, ...nao], [10, 10, 30, 42, 46, 74], true);
     const dados = X.write(wb, { bookType: "xlsx", type: "array" }), nome = `Planejamento_AEP_${new Date().toISOString().slice(0, 10)}.xlsx`;
     if (S.downloads) await S.downloads.save({ filename: nome, data: dados });
     else { const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([dados], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); el.download = nome; document.body.appendChild(el); el.click(); el.remove(); }
-    toast(`Plano refeito com ${linhas.length} AEPs. Aba “O QUE MUDOU”: ${mud.length} alteração(ões) para lançar no SIG.`);
+    toast(`Plano gerado: meta de ${D.total}, e ${nao.length} AEP(s) que não contam, com o motivo.`);
   } catch(e){
     if (e && e.code === "declined") {}
     else if (e && e.message === "xlsx") toast("Não foi possível carregar o gerador de Excel. Verifique a internet e tente de novo.");
     else { console.error(e); toast("Não foi possível refazer o plano."); }
   }
-  const b2 = $("#btnPlanoX"); if (b2){ b2.disabled = false; b2.textContent = "Refazer plano do SIG"; }
+  const b2 = $("#btnPlanoX"); if (b2){ b2.disabled = false; b2.textContent = "Plano para o SIG"; }
 }
-/* Lista de AEPs em Excel: mês planejado, situação, área e líder direto (supervisor ligado à AEP no Organograma) */
+/* Lista de AEPs em Excel: como conta na meta, situação, área e líder direto (supervisor ligado à AEP no Organograma) */
 /* Só a coluna dos cargos: A1 com o título e os nomes a partir de A2, na ordem do número da AEP.
    Entram todas as AEPs do sistema, inclusive as canceladas e as que não contam na meta. */
 async function exportarCargos(){
@@ -6085,16 +6013,15 @@ async function exportarListaAEPs(){
   const btn = $("#btnListaX"); if (btn){ btn.disabled = true; btn.textContent = "Gerando…"; }
   try {
     const X = await carregarXLSX();
-    const L = Object.values(S.aeps).slice().sort((p, q) => (mesPlan(p) || "9999").localeCompare(mesPlan(q) || "9999") || idNum(p) - idNum(q));
+    const L = Object.values(S.aeps).slice().sort((p, q) => idNum(p) - idNum(q)), D = dadosMeta(L);
     const linhas = L.map(a => { let sup = null; try { const r = respAEP(a); sup = r && (r.sup || null); } catch(_){ }
       const man = orgP()[(S.org.aepSup || {})[a.id]], lider = man || sup || orgCuida("supervisor", chaveCop(copsoqNome(a)))[0] || null;
-      const m = mesPlan(a);
-      return [a.numero, (a.meta?.cargo || "").trim(), m ? mesLongo(m) : "", STATUS[a.status || "nao_iniciada"], (a.meta?.area || "").trim(), (a.meta?.setor || "").trim(), gheDe(a) || "", lider ? lider.nome : "",
+      return [a.numero, (a.meta?.cargo || "").trim(), txtMeta(a, D), STATUS[a.status || "nao_iniciada"], (a.meta?.area || "").trim(), (a.meta?.setor || "").trim(), gheDe(a) || "", lider ? lider.nome : "",
         dataRealizada(a) ? fmtData(dataRealizada(a)) : "", a.concluidoEm ? fmtData(a.concluidoEm.slice(0, 10)) : "",
         ...(() => { const st = a.status || "nao_iniciada"; if (st !== "concluida" && st !== "revisao") return ["", "", "", ""];
           const { k, P } = encaminhaDe(a); return [ENC_ROT[k], P.def.length, P.ab.length, P.conc.length]; })()]; });
-    const ws = X.utils.aoa_to_sheet([["Nº AEP", "Cargo", "Mês planejado", "Status", "Área", "Setor", "GHE", "Líder direto", "Avaliação em campo", "Concluída em", "Encaminhamento", "Ações a definir", "Ações em aberto", "Ações concluídas"], ...linhas]);
-    ws["!cols"] = [10, 44, 16, 14, 40, 30, 11, 30, 16, 14, 22, 15, 15, 16].map(w => ({ wch: w })); ws["!autofilter"] = { ref: `A1:N${linhas.length + 1}` };
+    const ws = X.utils.aoa_to_sheet([["Nº AEP", "Cargo", "Meta", "Status", "Área", "Setor", "GHE", "Líder direto", "Avaliação em campo", "Concluída em", "Encaminhamento", "Ações a definir", "Ações em aberto", "Ações concluídas"], ...linhas]);
+    ws["!cols"] = [10, 44, 30, 14, 40, 30, 11, 30, 16, 14, 22, 15, 15, 16].map(w => ({ wch: w })); ws["!autofilter"] = { ref: `A1:N${linhas.length + 1}` };
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "AEPs");
     const dados = X.write(wb, { bookType: "xlsx", type: "array" }), nome = `Lista_AEPs_${new Date().toISOString().slice(0, 10)}.xlsx`;
     if (S.downloads) await S.downloads.save({ filename: nome, data: dados });
@@ -6311,7 +6238,7 @@ function campo(e, isChange){
     if (!isChange) return; mudarTax(cod, c, el.type === "checkbox" ? el.checked : el.value); atualizarTax(); return; }
   if (el.dataset.cargof){ if (!isChange) return; S[el.dataset.cargof] = el.value; S.grAberto = ""; render(); return; }
   if (el.dataset.cargobusca){ if (isChange) return; S.qCargo = el.value;
-    const b = $("#cargoslista"); if (b) b.innerHTML = vCargoLista(cargoItens(dadosCargos(Object.values(S.aeps)))); return; }
+    const b = $("#cargoslista"); if (b){ const C = dadosCargos(); b.innerHTML = vCargoLista(cargoItens(C), C.D); } return; }
   if (el.dataset.taxf){ if (!isChange) return; S[el.dataset.taxf] = el.value; S.taxSel = null; render(); return; }
   if (el.dataset.taxbusca){ if (isChange) return; S.taxBusca = el.value; const b = $("#taxbody"); if (b) b.innerHTML = vTaxLinhas(); return; }
   if (el.dataset.taxmotivo){ if (isChange) return; S.taxMotivo = el.value; const b = $("#btnTaxPub"); if (b) b.disabled = !el.value.trim(); return; }
@@ -6508,7 +6435,10 @@ document.addEventListener("click", async e => {
     case "exportarLig": exportarLigacao(); break;
     case "listaExcel": await exportarListaAEPs(); break;
     case "cargosExcel": await exportarCargos(); break;
-    case "verSemEf": S.verSemEf = !S.verSemEf; render(); break;
+    case "grConta": { const id = btn.dataset.id, aj = clone(S.grupos || {}), tem = (aj.conta || []).includes(id);
+      aj.conta = tem ? aj.conta.filter(x => x !== id) : [...(aj.conta || []), id];
+      S.grupos = aj; await salvarGrupos(); agendarPlanoMeta(); render();
+      toast(`${S.aeps[id]?.numero || "AEP"} ${tem ? "voltou a contar junto" : "conta separada"}. A meta passou para ${metaTotal()}.`); break; }
     case "grAbrir": S.grAberto = S.grAberto === btn.dataset.id ? "" : btn.dataset.id; render(); break;
     case "grSeparar": { const g = gruposEf().find(x => x.id === btn.dataset.id); if (!g) break;
       const mot = ($("#grmot") || {}).value || "", aj = clone(S.grupos || {});
@@ -6516,20 +6446,20 @@ document.addEventListener("click", async e => {
       aj.motivo = { ...(aj.motivo || {}), ["sep:" + EF_GRUPOS[g.base].n]: mot.trim() };
       aj.em = { ...(aj.em || {}), ["sep:" + EF_GRUPOS[g.base].n]: new Date().toISOString() };
       S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
-      toast(`${EF_GRUPOS[g.base].n} separado por nível. A meta passou para ${gruposEf().length} cargos.`); break; }
+      toast(`${EF_GRUPOS[g.base].n} separado por nível. A meta passou para ${metaTotal()}.`); break; }
     case "grJuntar": { const alvo = ($("#grjun") || {}).value || ""; if (!alvo){ toast("Escolha com qual cargo juntar."); break; }
       const mot = ($("#grmotj") || {}).value || "", aj = clone(S.grupos || {}), par = [btn.dataset.id, alvo];
       aj.jun = [...(aj.jun || []), par];
       aj.motivo = { ...(aj.motivo || {}), ["jun:" + par.join("+")]: mot.trim() };
       aj.em = { ...(aj.em || {}), ["jun:" + par.join("+")]: new Date().toISOString() };
       S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
-      toast(`Cargos juntados. A meta passou para ${gruposEf().length} cargos.`); break; }
+      toast(`Cargos juntados. A meta passou para ${metaTotal()}.`); break; }
     case "grDesfazer": { const [tipo, chave] = String(btn.dataset.k || "").split(/:(.+)/); const aj = clone(S.grupos || {});
       if (tipo === "sep") aj.sep = (aj.sep || []).filter(x => x !== chave);
       else aj.jun = (aj.jun || []).filter(x => x.join("+") !== chave);
       delete (aj.motivo || {})[btn.dataset.k]; delete (aj.em || {})[btn.dataset.k];
       S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
-      toast(`Agrupamento desfeito. A meta passou para ${gruposEf().length} cargos.`); break; }
+      toast(`Agrupamento desfeito. A meta passou para ${metaTotal()}.`); break; }
     case "planoSIG": await exportarPlanoSIG(); break;
     case "cancelConfirm": S.confirm = null; rerender(); break;
     case "delAEP": S.confirm = "delAEP"; renderTitulo(); break;
