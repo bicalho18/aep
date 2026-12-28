@@ -395,6 +395,13 @@ table.list tr:last-child td{border-bottom:0}
 .gmeta .gv{font-size:11px;font-weight:600;fill:var(--ink-2);font-variant-numeric:tabular-nums}
 .gmeta .gl{font-size:11.5px;fill:var(--ink-3)}
 .gmeta .gl.gb{font-weight:700;fill:var(--ink)}
+.glegend i.gcm,.gmeta .gcm{fill:var(--accent);background:var(--accent)}
+.glegend i.gca,.gmeta .gca{fill:var(--accent);opacity:.34;background:var(--accent)}
+.gmeta .gtot{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:5 4}
+.gmeta .gtott{font-size:11px;font-weight:600;fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.gmeta .gcline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.gmeta .gcarea{fill:var(--accent);opacity:.12}
+.gmeta .gcp{fill:var(--accent)}
 .mtab{min-width:0!important;margin-top:10px}
 .mtab th,.mtab td{padding:6px 8px!important;font-size:12.5px;white-space:nowrap}
 .mtab th.cur{color:var(--accent)!important}
@@ -431,6 +438,14 @@ details.panel[open]>summary b::before{content:"▾ "}
 .melfilt{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .melfilt select{width:auto;flex:0 0 auto}
 .melfilt input{flex:1 1 220px;width:auto}
+.crgrid{display:grid;gap:10px}
+.crgrid .crg{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.crgrid .crg.ab{border-color:var(--accent)}
+.crg .crgn{font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.crg .crge{color:var(--ink-2);font-size:12.5px;margin-top:2px}
+.crg .crgacao{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
+.crg .crgacao .f{margin:8px 0}
+.crg .crgjun{margin-top:10px;padding-top:10px;border-top:1px dashed var(--rule)}
 .meltab{width:100%;border-collapse:collapse}
 .meltab th{text-align:left;font-family:var(--f-cond);font-weight:600;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);padding:10px 12px;border-bottom:1px solid var(--rule);background:var(--surface-2);white-space:nowrap}
 .meltab td{vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--rule)}
@@ -633,6 +648,7 @@ select.prio-Baixa{border-color:var(--ok-line)!important;background:var(--ok-bg)!
       <button type="button" data-go="inventario" id="nav-inventario"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="7" cy="6" r="1.2"/><circle cx="7" cy="12" r="1.2"/><circle cx="7" cy="18" r="1.2"/></svg><span>Inventário</span></button>
       <button type="button" data-go="melhorias" id="nav-melhorias"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>Plano de ação</span></button>
       <button type="button" data-go="painel" id="nav-painel" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Meu painel</span></button>
+      <button type="button" data-go="cargos" id="nav-cargos"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg><span>Cargos</span></button>
       <button type="button" data-go="gerencia" id="nav-gerencia"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><span>Gerências</span></button><span class="navg">Configuração</span>
 <button type="button" data-go="organograma" id="nav-organograma"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg><span>Organograma</span></button>
       <button type="button" data-go="copsoq" id="nav-referencias"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.5c.8-.3 1.6-.5 2.5-.5 2.8 0 5 2.2 5 5"/></svg><span>Referências</span></button>
@@ -666,6 +682,350 @@ const TAX_RAW = [{"codigo": "OT-01", "nome": "Sobrecarga quantitativa e ritmo de
 const SUBS_RAW = [{"id": "exigencias-cognitivas", "nome": "Exigências cognitivas", "dom": "EL", "tax": "OT-05", "natureza": "org"}, {"id": "exigencias-emocionais", "nome": "Exigências emocionais", "dom": "EL", "tax": "OT-12", "natureza": "org"}, {"id": "exigencias-quantitativas", "nome": "Exigências quantitativas", "dom": "EL", "tax": "OT-01", "natureza": "org"}, {"id": "ritmo-de-trabalho", "nome": "Ritmo de trabalho", "dom": "EL", "tax": "OT-01", "natureza": "org"}, {"id": "inseguranca-laboral", "nome": "Insegurança laboral", "dom": "IT", "tax": "OT-13", "natureza": "org"}, {"id": "satisfacao-laboral", "nome": "Satisfação laboral", "dom": "IT", "tax": "", "natureza": "efeito"}, {"id": "trabalho-x-familia", "nome": "Trabalho x família", "dom": "IT", "tax": "OT-13", "natureza": "org"}, {"id": "compromisso-face-ao-local-de-trabalho", "nome": "Compromisso face ao local de trabalho", "dom": "OT", "tax": "", "natureza": "protetor"}, {"id": "influencia-no-trabalho", "nome": "Influência no trabalho", "dom": "OT", "tax": "OT-06", "natureza": "org"}, {"id": "possibilidade-de-desenvolvimento", "nome": "Possibilidade de desenvolvimento", "dom": "OT", "tax": "OT-08", "natureza": "org"}, {"id": "significado-do-trabalho", "nome": "Significado do trabalho", "dom": "OT", "tax": "", "natureza": "protetor"}, {"id": "apoio-social-de-colegas", "nome": "Apoio social de colegas", "dom": "RS", "tax": "OT-09", "natureza": "org"}, {"id": "apoio-social-de-superiores", "nome": "Apoio social de superiores", "dom": "RS", "tax": "OT-09", "natureza": "org"}, {"id": "conflitos-de-papeis", "nome": "Conflitos de papeis", "dom": "RS", "tax": "OT-07", "natureza": "org"}, {"id": "previsibilidade", "nome": "Previsibilidade", "dom": "RS", "tax": "OT-07", "natureza": "org"}, {"id": "qualidade-da-lideranca", "nome": "Qualidade da liderança", "dom": "RS", "tax": "OT-09", "natureza": "org"}, {"id": "recompensas", "nome": "Recompensas", "dom": "RS", "tax": "OT-10", "natureza": "org"}, {"id": "transparencia-do-papel-laboral", "nome": "Transparência do papel laboral", "dom": "RS", "tax": "OT-07", "natureza": "org"}, {"id": "comunidade-social", "nome": "Comunidade social", "dom": "VL", "tax": "OT-09", "natureza": "org"}, {"id": "confianca-horizontal", "nome": "Confiança horizontal", "dom": "VL", "tax": "OT-09", "natureza": "org"}, {"id": "confianca-vertical", "nome": "Confiança vertical", "dom": "VL", "tax": "OT-09", "natureza": "org"}, {"id": "justica-e-respeito", "nome": "Justiça e respeito", "dom": "VL", "tax": "OT-10", "natureza": "org"}, {"id": "comportamentos-ofensivos", "nome": "Comportamentos ofensivos", "dom": "CO", "tax": "OT-11", "natureza": "org"}];
 const DOM_NOMES = {"EL": "Exigências Laborais", "IT": "Interface Trabalho-Indivíduo", "OT": "Organização do Trabalho e Conteúdo", "RS": "Relações Sociais e Liderança", "VL": "Valores no Local de Trabalho", "CO": "Comportamentos Ofensivos"};
 const DOM_ORDEM = ["EL", "IT", "OT", "RS", "VL", "CO"];
+/* Efetivo do RH de 17/12/2026 (arquivo EFETIVO - 17.12.2026): 820 pessoas, 797 trabalhando.
+   A referência da meta deixou de ser o plano do SIG e passou a ser o cargo que tem gente trabalhando.
+   O nome que manda é o do RH, para bater com a planilha do efetivo na hora de conferir. */
+const EFETIVO = { em: "2026-12-17", pessoas: 797, arquivo: "EFETIVO - 17.12.2026" };
+/* Grupo de cargo da meta: n = nome no RH sem o nível, e = nome por extenso na AEP, c = cargos do RH que ele cobre,
+   c = cargos do RH que ele cobre com a gente de cada um, p = total de pessoas, u = unidade organizacional com mais gente.
+   I, II, III e Jr, Pl, Sr contam como um cargo só, e a tela de cargos permite separar ou juntar. */
+const EF_GRUPOS = [
+  { n: "ALMOXARIFE", e: "Almoxarife", c: [["ALMOXARIFE II", 5]], p: 5, u: "SUP ALMOXARIFADO SERRA AZUL" },
+  { n: "ANL ADMIN", e: "Analista Administrativo", c: [["ANL ADMIN JR", 1]], p: 1, u: "GER MEIO AMBIENTE SA" },
+  { n: "ANL COMERCL LOG MINERAC", e: "Analista Comercial de Logística Mineração", c: [["ANL COMERCL LOG MINERAC SR", 1]], p: 1, u: "GER COMERCL LOG MINERACAO" },
+  { n: "ANL COMUNIC RESP SOCIAL", e: "Analista de Comunicação de Responsabilidade Social", c: [["ANL COMUNIC RESP SOCIAL JR", 2]], p: 2, u: "GER PESSOAS BP SA" },
+  { n: "ANL CONTR GESTAO MINERAC", e: "Analista de Controle de Gestão de Mineração", c: [["ANL CONTR GESTAO MINERAC JR", 1]], p: 1, u: "GER OP MINA" },
+  { n: "ANL CONTROLADORIA", e: "Analista de Controladoria", c: [["ANL CONTROLADORIA JR", 1], ["ANL CONTROLADORIA SR", 2]], p: 3, u: "GER CONTROLADORIA SA" },
+  { n: "ANL DESCARACTERIZACAO BARRAG", e: "Analista de Descaracterização de Barragem", c: [["ANL DESCARACTERIZACAO BARRAG SR", 1]], p: 1, u: "CENTRO MONITORAMENTO" },
+  { n: "ANL FACILITIES MINERAC", e: "Analista de Facilities de Mineração", c: [["ANL FACILITIES MINERAC JR", 1]], p: 1, u: "GA FACILITIES ALMOXARIFADO" },
+  { n: "ANL GEOLOGIA MIN", e: "Analista de Geologia de Mineração", c: [["ANL GEOLOGIA MIN JR", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+  { n: "ANL GEOTECNICO MIN", e: "Analista Geotécnico", c: [["ANL GEOTECNICO MIN JR", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+  { n: "ANL GESTAO CONTRATO", e: "Analista de Contratos Gestão Mineração", c: [["ANL GESTAO CONTRATO SR", 1]], p: 1, u: "GA FACILITIES ALMOXARIFADO" },
+  { n: "ANL LAB MINERAC", e: "Analista de Laboratório de Mineração", c: [["ANL LAB MINERAC JR", 1]], p: 1, u: "SUP LAB" },
+  { n: "ANL MAT", e: "Analista de Materiais", c: [["ANL MAT JR", 2]], p: 2, u: "GA FACILITIES ALMOXARIFADO" },
+  { n: "ANL MEIO AMBIENTE MINERAC", e: "Analista de Meio Ambiente de Mineração", c: [["ANL MEIO AMBIENTE MINERAC JR", 1], ["ANL MEIO AMBIENTE MINERAC PL", 1], ["ANL MEIO AMBIENTE MINERAC SR", 2]], p: 4, u: "GER MEIO AMBIENTE SA" },
+  { n: "ANL PESSOAS BP", e: "Analista de Pessoas BP", c: [["ANL PESSOAS BP PL", 1], ["ANL PESSOAS BP SR", 1]], p: 2, u: "GER PESSOAS BP SA" },
+  { n: "ANL PLANEJTO LOG MIN", e: "Analista de Planejamento de Logística Mineração", c: [["ANL PLANEJTO LOG MIN SR", 1], ["ANL PLANEJTO LOG MINERAC JR", 3], ["ANL PLANEJTO LOG MINERAC PL", 2]], p: 6, u: "GER COMERCL LOG MINERACAO" },
+  { n: "ANL PLANEJTO SERVICOS TEC MINERAC", e: "Analista de Planejamento de Serviços Técnicos de Mineração", c: [["ANL PLANEJTO SERVICOS TEC MINERAC JR", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+  { n: "ANL PROC BENEF MINERAC", e: "Analista de Processos Beneficiamento Mineração", c: [["ANL PROC BENEF MINERAC PL", 1]], p: 1, u: "GER OP MINA BENEF" },
+  { n: "ANL RELAC COMUNIDADE MINERAC", e: "", c: [["ANL RELAC COMUNIDADE MINERAC PL", 4], ["ANL RELAC COMUNIDADE MINERAC SR", 1]], p: 5, u: "GER RELAC COMUNIDADE" },
+  { n: "ANL RELAC EMPREG", e: "Analista de Relação de Empregados", c: [["ANL RELAC EMPREG JR", 1]], p: 1, u: "GER PESSOAS BP SA" },
+  { n: "ANL RESP SOCIAL MINERAC", e: "Analista de Responsabilidade Social Mineração", c: [["ANL RESP SOCIAL MINERAC PL", 1], ["ANL RESP SOCIAL MINERAC SR", 1]], p: 2, u: "GER RELAC COMUNIDADE" },
+  { n: "ANL RH", e: "Analista de Recursos Humanos", c: [["ANL RH PL", 2]], p: 2, u: "GER PESSOAS BP SA" },
+  { n: "ANL SEG PATRIML", e: "Analista de Segurança Patrimonial", c: [["ANL SEG PATRIML JR", 1]], p: 1, u: "GA FACILITIES ALMOXARIFADO" },
+  { n: "ANL SEG TRABALHO", e: "Analista de Segurança do Trabalho", c: [["ANL SEG TRABALHO JR", 1]], p: 1, u: "SEG TRABALHO" },
+  { n: "ANL SGI MINERAC", e: "Analista de Sistema de Gestão Integrado", c: [["ANL SGI MINERAC PL", 2]], p: 2, u: "GER MEIO AMBIENTE SA" },
+  { n: "ANL SUPRIMTOS", e: "Analista de Suprimentos", c: [["ANL SUPRIMTOS SR", 1]], p: 1, u: "GA SUPRIMTOS SA BF SB" },
+  { n: "APDZ MINERAC SERRA AZUL", e: "Aprendiz", c: [["APDZ MINERAC SERRA AZUL", 19]], p: 19, u: "GER MANUT ENGENHARIA INDUSTRL" },
+  { n: "ASSIST ADMIN BENEF", e: "Assistente Administrativo do Beneficiamento", c: [["ASSIST ADMIN BENEF", 1]], p: 1, u: "SUP BENEF INFRAESTRUT" },
+  { n: "ASSIST ADMIN LAB", e: "Assistente Administrativo do Laboratório", c: [["ASSIST ADMIN LAB", 1]], p: 1, u: "SUP LAB" },
+  { n: "ASSIST ADMIN MANUT", e: "Assistente Administrativo de Manutenção", c: [["ASSIST ADMIN MANUT", 3]], p: 3, u: "GA MANUT MEC" },
+  { n: "ASSIST ADMIN PROJ", e: "Assistente Administrativo de Projetos", c: [["ASSIST ADMIN PROJ", 3]], p: 3, u: "GER RELAC COMUNIDADE" },
+  { n: "ASSIST COMERCL LOG", e: "Assistente de Logística", c: [["ASSIST COMERCL LOG", 1]], p: 1, u: "GER COMERCL LOG MINERACAO" },
+  { n: "ASSIST CONTROLE PROD MINA", e: "Assistente de Controle de Produção Mina", c: [["ASSIST CONTROLE PROD MINA", 1]], p: 1, u: "SUP INFRAESTRUT" },
+  { n: "ASSIST LAB", e: "Assistente de Laboratório", c: [["ASSIST LAB I", 9]], p: 9, u: "SUP LAB" },
+  { n: "ASSIST PPCM", e: "Assistente de PPCM", c: [["ASSIST PPCM I", 1]], p: 1, u: "SUP PPCM INDUSTRL" },
+  { n: "ASSIST RELAC EMPREG", e: "Assistente de Relação de Empregados", c: [["ASSIST RELAC EMPREG", 1]], p: 1, u: "GER PESSOAS BP SA" },
+  { n: "ASSIST RH", e: "Assistente Administrativo de Recursos Humanos", c: [["ASSIST RH", 2]], p: 2, u: "GER PESSOAS BP SA" },
+  { n: "ASSIST SERVICOS ADMIN", e: "Assistente de Serviços Administrativos", c: [["ASSIST SERVICOS ADMIN III", 5]], p: 5, u: "GA FACILITIES ALMOXARIFADO" },
+  { n: "AUX OP LOG", e: "Auxiliar Operacional de Logística", c: [["AUX OP LOG II", 17], ["AUX OPERACL LOG III", 2]], p: 19, u: "SUP OP LOG" },
+  { n: "AUX OPERACL MINA", e: "Auxiliar Operacional de Mina - Administrativo", c: [["AUX OPERACL MINA I", 11], ["AUX OPERACL MINA II", 3]], p: 14, u: "SUP INFRAESTRUT" },
+  { n: "AUX PERFURACAO DESMONTE", e: "Auxiliar de Perfuração e Desmonte (Afiação BITS)", c: [["AUX PERFURACAO DESMONTE I", 4], ["AUX PERFURACAO DESMONTE II", 4]], p: 8, u: "SUP PERFURACAO DESMONTE SERRA AZUL" },
+  { n: "AUX TOPOGR", e: "Auxiliar de Topografia", c: [["AUX TOPOGR", 3]], p: 3, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+  { n: "BLASTER", e: "Blaster", c: [["BLASTER III", 1]], p: 1, u: "SUP PERFURACAO DESMONTE SERRA AZUL" },
+  { n: "BORRACHEIRO", e: "Borracheiro", c: [["BORRACHEIRO", 3]], p: 3, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "CONTR FERRAMENTARIA", e: "Controlador de Ferramentaria", c: [["CONTR FERRAMENTARIA III", 1]], p: 1, u: "SUP PPCM INDUSTRL" },
+  { n: "CONTR LAVRA", e: "Controlador de Lavra", c: [["CONTR LAVRA", 3]], p: 3, u: "SUP OP MINA A" },
+  { n: "COORD SERVICO TEC GEOTECNIA MIN", e: "Coordenador de Serviço Técnico Planejamento Lavra Mineração", c: [["COORD SERVICO TEC GEOTECNIA MIN", 1]], p: 1, u: "GG TECNOLOGIA CTO MINERACAO" },
+  { n: "DIRETOR EXECUTIVO", e: "", c: [["DIRETOR EXECUTIVO", 1]], p: 1, u: "DIRETORIA EXECUTIVA MINERAC" },
+  { n: "ELETRICISTA MANUT EQUIPTO MOVEIS", e: "Eletricista de Manutenção de Equipamentos Móveis", c: [["ELETRICISTA MANUT EQUIPTO MOVEIS II", 2], ["ELETRICISTA MANUT EQUIPTO MOVEIS III", 3]], p: 5, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "ENG ESP PLANEJTO LAVRA", e: "Engenheiro Especialista Planejamento Lavra", c: [["ENG ESP PLANEJTO LAVRA", 2]], p: 2, u: "GG TECNOLOGIA CTO MINERACAO" },
+  { n: "ENG GEOTECNICO MIN", e: "Engenheiro Geotécnico de Mineração", c: [["ENG GEOTECNICO MIN SR", 1]], p: 1, u: "CENTRO MONITORAMENTO" },
+  { n: "ENG MANUT ELETRICA", e: "Engenheiro de Manutenção Elétrica", c: [["ENG MANUT ELETRICA SR", 1]], p: 1, u: "GER MANUT ENGENHARIA INDUSTRL" },
+  { n: "ENG MANUT MEC MIN", e: "Engenheiro de Manutenção Mecânica de Mineração", c: [["ENG MANUT MEC MIN SR", 2]], p: 2, u: "GA MANUT MEC" },
+  { n: "ENG MINAS", e: "Engenheiro de Mina", c: [["ENG MINAS PL", 1], ["ENG MINAS SR", 2]], p: 3, u: "GER OP MINA" },
+  { n: "ENG PROC BENEF MINERAC", e: "Engenheiro de Processos Beneficiamento Mineração", c: [["ENG PROC BENEF MINERAC PL", 1]], p: 1, u: "GER OP MINA BENEF" },
+  { n: "ENG PROC MINERAC", e: "Engenheiro de Processos Mineração", c: [["ENG PROC MINERAC SR", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+  { n: "ENG PROJ MIN", e: "Engenheiro de Projetos Mineração", c: [["ENG PROJ MIN PL", 1], ["ENG PROJ MINERAC SR", 3]], p: 4, u: "GA DESCARACTERIZACAO BARRAGEM" },
+  { n: "ENG PROJTSTA", e: "", c: [["ENG PROJTSTA SR", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+  { n: "ENG SEG TRABALHO", e: "Engenheiro de Segurança do Trabalho", c: [["ENG SEG TRABALHO SR", 1]], p: 1, u: "SEG TRABALHO" },
+  { n: "ENG SEG TRABALHO MINERAC", e: "Engenheiro de Segurança do Trabalho Mineração", c: [["ENG SEG TRABALHO MINERAC SR", 2]], p: 2, u: "SEG TRABALHO" },
+  { n: "ESP GEOLOGIA MIN", e: "Especialista em Geologia de Mineração", c: [["ESP GEOLOGIA MIN", 1]], p: 1, u: "GG TECNOLOGIA CTO MINERACAO" },
+  { n: "ESP MEIO AMBIENTE MINERAC", e: "Especialista em Meio Ambiente", c: [["ESP MEIO AMBIENTE MINERAC", 1]], p: 1, u: "GG TECNOLOGIA CTO MINERACAO" },
+  { n: "ESP PROC MIN", e: "Especialista de Processos de Mineração", c: [["ESP PROC MIN", 1]], p: 1, u: "GER OP MINA BENEF" },
+  { n: "ESTAGIARIO NIVEL SUP MINERAC", e: "Estagiário Nível Superior", c: [["ESTAGIARIO NIVEL SUP MINERAC", 8]], p: 8, u: "GER PESSOAS BP SA" },
+  { n: "ESTAGIARIO NIVEL TEC MINERAC", e: "Estagiário Nível Técnico", c: [["ESTAGIARIO NIVEL TEC MINERAC", 1]], p: 1, u: "SEG TRABALHO" },
+  { n: "GA FACILITIES SA", e: "", c: [["GA FACILITIES SA", 1]], p: 1, u: "GA FACILITIES ALMOXARIFADO" },
+  { n: "GA MANUT ELETRICA INSTR AUTOMAC", e: "Gerente de Área de Manutenção Elétrica, Instrumentação e Automação", c: [["GA MANUT ELETRICA INSTR AUTOMAC", 1]], p: 1, u: "GA MANUT ELETRICA INSTR AUTOMAC" },
+  { n: "GER COMERCL LOG MINERACAO", e: "Gerente Comercial Logística Mineração", c: [["GER COMERCL LOG MINERACAO", 1]], p: 1, u: "GER COMERCL LOG MINERACAO" },
+  { n: "GER CONTROLADORIA SA", e: "Gerente de Controladoria Serra Azul", c: [["GER CONTROLADORIA SA", 1]], p: 1, u: "GER CONTROLADORIA SA" },
+  { n: "GER ENG PROJETOS SA", e: "Gerente de Projetos", c: [["GER ENG PROJETOS SA", 1]], p: 1, u: "GER ENG PROJETOS SA" },
+  { n: "GER MANUT ENGENHARIA INDUSTRL", e: "Gerente de Manutenção Serra Azul", c: [["GER MANUT ENGENHARIA INDUSTRL", 1]], p: 1, u: "GER MANUT ENGENHARIA INDUSTRL" },
+  { n: "GER MANUT ENGENHARIA MINA", e: "Gerente de Manutenção Engenharia Mina", c: [["GER MANUT ENGENHARIA MINA", 1]], p: 1, u: "GER MANUT ENGENHARIA MINA" },
+  { n: "GER MEIO AMBIENTE SA", e: "Gerente de Meio Ambiente Serra Azul", c: [["GER MEIO AMBIENTE SA", 1]], p: 1, u: "GER MEIO AMBIENTE SA" },
+  { n: "GER OP MINA", e: "Gerente de Operação Mina", c: [["GER OP MINA", 1]], p: 1, u: "GER OP MINA" },
+  { n: "GER OP MINA BENEF", e: "Gerente de Operações de Beneficiamento", c: [["GER OP MINA BENEF", 1]], p: 1, u: "GER OP MINA BENEF" },
+  { n: "GER RELAC COMUNIDADE", e: "", c: [["GER RELAC COMUNIDADE", 1]], p: 1, u: "GER RELAC COMUNIDADE" },
+  { n: "GER SAUDE SEG SA", e: "Gerente de Saúde e Segurança do Trabalho", c: [["GER SAUDE SEG SA", 1]], p: 1, u: "GER SAUDE SEG SA" },
+  { n: "GG OP SERRA AZUL", e: "Gerente Geral de Operações Serra Azul", c: [["GG OP SERRA AZUL", 1]], p: 1, u: "GG OP SERRA AZUL" },
+  { n: "GG TECNOLOGIA CTO MINERAC", e: "Gerente Geral de Tecnologia CTO Mineração", c: [["GG TECNOLOGIA CTO MINERAC", 1]], p: 1, u: "GG TECNOLOGIA CTO MINERACAO" },
+  { n: "INSTRUTOR EQUIPTO MINA", e: "Instrutor de Equipamentos Mina", c: [["INSTRUTOR EQUIPTO MINA", 1]], p: 1, u: "SUP INFRAESTRUT" },
+  { n: "INSTRUTOR MANUT INDUSTRL MEC", e: "", c: [["INSTRUTOR MANUT INDUSTRL MEC", 1]], p: 1, u: "SUP MANUT FILTRAGENS" },
+  { n: "LUBRIF EQUIPTO MOVEIS", e: "Lubrificador de Equipamentos Móveis", c: [["LUBRIF EQUIPTO MOVEIS II", 2], ["LUBRIF EQUIPTO MOVEIS III", 5]], p: 7, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "MEC MANUT EQUIPTO MOVEIS", e: "Mecânico de Manutenção de Equipamentos Móveis", c: [["MEC MANUT EQUIPTO MOVEIS I", 1], ["MEC MANUT EQUIPTO MOVEIS II", 2], ["MEC MANUT EQUIPTO MOVEIS III", 7]], p: 10, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "MEC MANUT INDUSTRL", e: "Mecânico de Manutenção Industrial", c: [["MEC MANUT INDUSTRL I", 8], ["MEC MANUT INDUSTRL II", 9], ["MEC MANUT INDUSTRL III", 18]], p: 35, u: "SUP MANUT FILTRAGENS" },
+  { n: "MEDICO TRABALHO MINERAC", e: "Médico do Trabalho Mineração", c: [["MEDICO TRABALHO MINERAC", 2]], p: 2, u: "MEDICINA OCUPNL" },
+  { n: "MOTORISTA CAMINHAO INSUMOS", e: "Motorista de Caminhão de Insumos", c: [["MOTORISTA CAMINHAO INSUMOS II", 1]], p: 1, u: "SUP PERFURACAO DESMONTE SERRA AZUL" },
+  { n: "MOTORISTA MINA", e: "Motorista de Mina", c: [["MOTORISTA MINA I", 46], ["MOTORISTA MINA II", 43], ["MOTORISTA MINA III", 1]], p: 90, u: "SUP OP MINA B" },
+  { n: "OPER CAMINHAO COMBOIO", e: "Operador de Caminhão Comboio", c: [["OPER CAMINHAO COMBOIO", 8]], p: 8, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "OPER EQUIPTO MOVEIS", e: "Operador de Equipamentos Móveis", c: [["OPER EQUIPTO MOVEIS I", 14], ["OPER EQUIPTO MOVEIS II", 46], ["OPER EQUIPTO MOVEIS III", 33]], p: 93, u: "SUP OP MINA C" },
+  { n: "OPER SALA CONTROLE", e: "Operador de Sala de Controle", c: [["OPER SALA CONTROLE I", 1], ["OPER SALA CONTROLE II", 2]], p: 3, u: "SUP BENEF C" },
+  { n: "OPER TRAT MINERIO", e: "Operador de Tratamento de Minério III (Pellet Feed)", c: [["OPER TRAT MINERIO I", 47], ["OPER TRAT MINERIO II", 19], ["OPER TRAT MINERIO III", 14]], p: 80, u: "SUP BENEF C" },
+  { n: "SOLD MANUT EQUIPTO MOVEIS", e: "Soldador de Manutenção de Equipamentos Móveis", c: [["SOLD MANUT EQUIPTO MOVEIS III", 2]], p: 2, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "SUP ALMOXARIFADO", e: "Supervisor de Almoxarifado", c: [["SUP ALMOXARIFADO", 1]], p: 1, u: "SUP ALMOXARIFADO SERRA AZUL" },
+  { n: "SUP BENEF", e: "Supervisor de Beneficiamento", c: [["SUP BENEF", 5]], p: 5, u: "SUP BENEF CONCENTRADO C" },
+  { n: "SUP INFRAESTRUT", e: "Supervisor de Infraestrutura Operacional Mina", c: [["SUP INFRAESTRUT", 1]], p: 1, u: "SUP INFRAESTRUT" },
+  { n: "SUP LAB", e: "Supervisor de Laboratório", c: [["SUP LAB", 1]], p: 1, u: "SUP LAB" },
+  { n: "SUP LAVRA", e: "Supervisor de Lavra", c: [["SUP LAVRA", 4]], p: 4, u: "SUP OP MINA C" },
+  { n: "SUP MANUT ELETRICA INDUSTRL", e: "Supervisor de Manutenção Elétrica Industrial", c: [["SUP MANUT ELETRICA INDUSTRL", 2]], p: 2, u: "SUP AUTOMAC" },
+  { n: "SUP MANUT EQUIPTO MOVEIS", e: "Supervisor de Manutenção de Equipamentos Móveis", c: [["SUP MANUT EQUIPTO MOVEIS", 1]], p: 1, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "SUP MANUT MEC INDUSTRL", e: "Supervisor de Manutenção Mecânica Industrial", c: [["SUP MANUT MEC INDUSTRL", 6]], p: 6, u: "SUP MANUT PEN SEC SEP MAG MOAGEM" },
+  { n: "SUP OP LOG", e: "Supervisor de Operações Logísticas", c: [["SUP OP LOG", 1]], p: 1, u: "SUP OP LOG" },
+  { n: "SUP OPERACL BENEF", e: "Supervisor Operacional de Beneficiamento", c: [["SUP OPERACL BENEF", 5]], p: 5, u: "SUP BENEF CONCENTRADO D" },
+  { n: "SUP OPERACL MANUT MEC INDUSTRL", e: "Supervisor Operacional de Manutenção Mecânica Industrial", c: [["SUP OPERACL MANUT MEC INDUSTRL", 1]], p: 1, u: "SUP MANUT TURNO D" },
+  { n: "SUP PERFURACAO DESMONTE", e: "Supervisor de Perfuração e Desmonte", c: [["SUP PERFURACAO DESMONTE", 1]], p: 1, u: "SUP PERFURACAO DESMONTE SERRA AZUL" },
+  { n: "SUP PPCM", e: "Supervisor de PPCM", c: [["SUP PPCM", 2]], p: 2, u: "SUP PPCM EQUIPTO MOVEIS" },
+  { n: "TEC AUTOMAC INDUSTRL", e: "Técnico de Automação Industrial", c: [["TEC AUTOMAC INDUSTRL II", 1], ["TEC AUTOMAC INDUSTRL III", 5]], p: 6, u: "SUP AUTOMAC" },
+  { n: "TEC BENEF", e: "Técnico de Beneficiamento", c: [["TEC BENEF I", 5], ["TEC BENEF II", 2], ["TEC BENEF III", 11]], p: 18, u: "SUP BENEF B" },
+  { n: "TEC COMPRAS", e: "Técnico de Compras", c: [["TEC COMPRAS", 2]], p: 2, u: "GA SUPRIMTOS SA BF SB" },
+  { n: "TEC ENFERMAGEM TRABALHO", e: "Técnico em Enfermagem do Trabalho", c: [["TEC ENFERMAGEM TRABALHO II", 1]], p: 1, u: "MEDICINA OCUPNL" },
+  { n: "TEC ESPECIALIZD AUTOMAC", e: "Técnico Especializado em Automação", c: [["TEC ESPECIALIZD AUTOMAC", 2]], p: 2, u: "SUP AUTOMAC" },
+  { n: "TEC ESPECIALIZD BENEF", e: "Técnico Especializado em Beneficiamento", c: [["TEC ESPECIALIZD BENEF", 14]], p: 14, u: "SUP BENEF INFRAESTRUT" },
+  { n: "TEC ESPECIALIZD ELETRICA", e: "Técnico Especializado em Elétrica", c: [["TEC ESPECIALIZD ELETRICA", 4]], p: 4, u: "SUP MANUT ELETRICA" },
+  { n: "TEC ESPECIALIZD INSPEC ELETRICA", e: "Técnico Especializado em Inspeção Elétrica", c: [["TEC ESPECIALIZD INSPEC ELETRICA", 1]], p: 1, u: "SUP PPCM INDUSTRL" },
+  { n: "TEC ESPECIALIZD INSPEC MEC", e: "Técnico Especializado em Inspeção Mecânica", c: [["TEC ESPECIALIZD INSPEC MEC", 1]], p: 1, u: "SUP PPCM INDUSTRL" },
+  { n: "TEC ESPECIALIZD INSTR", e: "Técnico Especializado em Instrumentação", c: [["TEC ESPECIALIZD INSTR", 2]], p: 2, u: "SUP INSTR" },
+  { n: "TEC ESPECIALIZD MEC", e: "Técnico Especializado em Mecânica", c: [["TEC ESPECIALIZD MEC", 6]], p: 6, u: "SUP MANUT FILTRAGENS" },
+  { n: "TEC ESPECIALIZD MEC EQUIPTO MOVEIS", e: "Técnico Especializado em Mecânica de Equipamentos Móveis", c: [["TEC ESPECIALIZD MEC EQUIPTO MOVEIS", 2]], p: 2, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "TEC ESPECIALIZD OPERACL MINA", e: "", c: [["TEC ESPECIALIZD OPERACL MINA", 1]], p: 1, u: "SUP INFRAESTRUT" },
+  { n: "TEC ESPECIALIZD PPCM", e: "Técnico Especializado em PPCM", c: [["TEC ESPECIALIZD PPCM", 2]], p: 2, u: "SUP PPCM INDUSTRL" },
+  { n: "TEC GEOTECNIA", e: "Técnico em Geotecnia", c: [["TEC GEOTECNIA I", 3], ["TEC GEOTECNIA II", 9]], p: 12, u: "CENTRO MONITORAMENTO" },
+  { n: "TEC INSP MEC INDUSTRL", e: "Técnico de Inspeção em Mecânica Industrial", c: [["TEC INSP MEC INDUSTRL III", 4]], p: 4, u: "SUP PPCM INDUSTRL" },
+  { n: "TEC INSPECAO ELETRICO INDUSTRL", e: "Técnico de Inspeção em Manutenção Elétrica Industrial", c: [["TEC INSPECAO ELETRICO INDUSTRL III", 1]], p: 1, u: "SUP MANUT ELETRICA" },
+  { n: "TEC INSTR", e: "Técnico de Instrumentação Elétrica", c: [["TEC INSTR II", 2], ["TEC INSTR III", 5], ["TEC INSTRUMENTACAO I", 2]], p: 9, u: "SUP INSTR" },
+  { n: "TEC LAB", e: "Técnico em Laboratório", c: [["TEC LAB I", 5], ["TEC LAB II", 3]], p: 8, u: "SUP LAB" },
+  { n: "TEC LUBRIFICAC EQUIPTO MOVEIS", e: "Técnico de Lubrificação de Equipamentos Móveis", c: [["TEC LUBRIFICAC EQUIPTO MOVEIS I", 2]], p: 2, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "TEC MANUT ELETRIC EQUIPTO MOVEIS", e: "Técnico de Manutenção Elétrica de Equipamentos Móveis", c: [["TEC MANUT ELETRIC EQUIPTO MOVEIS III", 1], ["TEC MANUT ELETRICA EQUIPTO MOVEIS II", 2]], p: 3, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "TEC MANUT ELETRICA INDUSTRL", e: "Técnico de Manutenção Elétrica Industrial", c: [["TEC MANUT ELETRICA INDUSTRL I", 10], ["TEC MANUT ELETRICA INDUSTRL II", 7], ["TEC MANUT ELETRICA INDUSTRL III", 14]], p: 31, u: "SUP MANUT ELETRICA" },
+  { n: "TEC MANUT MEC EQUIPTO MOVEIS", e: "Técnico de Manutenção Mecânica de Equipamentos Móveis", c: [["TEC MANUT MEC EQUIPTO MOVEIS I", 3], ["TEC MANUT MEC EQUIPTO MOVEIS II", 3], ["TEC MANUT MEC EQUIPTO MOVEIS III", 2]], p: 8, u: "SUP MANUT EQUIPTO MOVEIS" },
+  { n: "TEC MANUT MEC INDUSTRL", e: "Técnico de Manutenção Mecânica Industrial", c: [["TEC MANUT MEC INDUSTRL I", 8], ["TEC MANUT MEC INDUSTRL II", 8], ["TEC MANUT MEC INDUSTRL III", 15]], p: 31, u: "SUP MANUT CONCENTRADO" },
+  { n: "TEC OPERACL MINA", e: "Técnico Operacional de Mina", c: [["TEC OPERACL MINA I", 1], ["TEC OPERACL MINA III", 4]], p: 5, u: "SUP OP MINA C" },
+  { n: "TEC PERFURACAO DESMONTE", e: "Técnico de Perfuração e Desmonte", c: [["TEC PERFURACAO DESMONTE II", 1]], p: 1, u: "SUP PERFURACAO DESMONTE SERRA AZUL" },
+  { n: "TEC PPCM", e: "Técnico de PPCM", c: [["TEC PPCM I", 6], ["TEC PPCM II", 3], ["TEC PPCM III", 5]], p: 14, u: "SUP PPCM EQUIPTO MOVEIS" },
+  { n: "TEC PROC LOG MIN", e: "Técnico de Processos Logística Mineração", c: [["TEC PROC LOG MIN", 5]], p: 5, u: "SUP OP LOG" },
+  { n: "TEC PROJ", e: "Técnico de Projetos", c: [["TEC PROJ", 4]], p: 4, u: "GER RELAC COMUNIDADE" },
+  { n: "TEC SALA CONTROLE BENEF", e: "Técnico de Sala de Controle do Beneficiamento", c: [["TEC SALA CONTROLE BENEF I", 3], ["TEC SALA CONTROLE BENEF II", 2], ["TEC SALA CONTROLE BENEF III", 6]], p: 11, u: "SUP BENEF A" },
+  { n: "TEC SEG TRABALHO", e: "Técnico em Segurança do Trabalho III - Adm", c: [["TEC SEG TRABALHO II", 11], ["TEC SEG TRABALHO III", 4]], p: 15, u: "SEG TRABALHO" },
+  { n: "TEC SUPRIMTOS", e: "Técnico de Suprimentos (Inflamáveis)", c: [["TEC SUPRIMTOS", 5]], p: 5, u: "SUP ALMOXARIFADO SERRA AZUL" },
+  { n: "TOPOGRAFO", e: "Topógrafo", c: [["TOPOGRAFO", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
+];
+/* De-para do cargo escrito na AEP para o grupo do efetivo. Cargo que não está aqui não tem ninguém trabalhando. */
+const EF_DEPARA = {
+  "Almoxarife I": 0,
+  "Almoxarife III": 0,
+  "Analista Administrativo Júnior": 1,
+  "Analista Comercial de Logística Mineração Sênior": 2,
+  "Analista Geotécnico Júnior": 9,
+  "Analista de Comunicação de Responsabilidade Social Júnior": 3,
+  "Analista de Contrato Gestão Mineração Júnior": 10,
+  "Analista de Contratos Gestão Mineração Júnior": 10,
+  "Analista de Controladoria Júnior": 5,
+  "Analista de Controladoria Pleno": 5,
+  "Analista de Controladoria Sênior": 5,
+  "Analista de Controle de Gestão de Mineração Júnior": 4,
+  "Analista de Descaracterização de Barragem Sênior": 6,
+  "Analista de Facilities de Mineração Júnior": 7,
+  "Analista de Geologia de Mineração Júnior": 8,
+  "Analista de Gestão de Contratos Sênior": 10,
+  "Analista de Laboratório de Mineração Júnior": 11,
+  "Analista de Materiais Júnior": 12,
+  "Analista de Meio Ambiente de Mineração": 13,
+  "Analista de Pessoas BP Júnior": 14,
+  "Analista de Pessoas BP Pleno": 14,
+  "Analista de Pessoas BP Sênior": 14,
+  "Analista de Planejamento de Logística Mineração Pleno": 15,
+  "Analista de Planejamento de Logística Mineração Sênior": 15,
+  "Analista de Planejamento de Serviços Técnicos de Mineração Júnior": 16,
+  "Analista de Processos Beneficiamento Mineração Pleno": 17,
+  "Analista de Recursos Humanos Júnior": 21,
+  "Analista de Recursos Humanos Pleno": 21,
+  "Analista de Recursos Humanos Sênior": 21,
+  "Analista de Relação de Empregados Júnior": 19,
+  "Analista de Relação de Empregados Pleno": 19,
+  "Analista de Responsabilidade Social Mineração Pleno": 20,
+  "Analista de Responsabilidade Social Mineração Sênior": 20,
+  "Analista de Segurança Patrimonial Júnior": 22,
+  "Analista de Segurança do Trabalho Júnior": 23,
+  "Analista de Sistema de Gestão Integrado Pleno": 24,
+  "Analista de Suprimentos Sênior": 25,
+  "Aprendiz": 26,
+  "Assistente Administrativo de Manutenção": 29,
+  "Assistente Administrativo de Projetos": 30,
+  "Assistente Administrativo de Recursos Humanos": 36,
+  "Assistente Administrativo do Beneficiamento": 27,
+  "Assistente Administrativo do Laboratório": 28,
+  "Assistente de Controle de Produção Mina": 32,
+  "Assistente de Laboratório I": 33,
+  "Assistente de Laboratório III": 33,
+  "Assistente de Logística": 31,
+  "Assistente de PPCM I": 34,
+  "Assistente de PPCM II": 34,
+  "Assistente de PPCM III": 34,
+  "Assistente de Relação de Empregados": 35,
+  "Assistente de Serviços Administrativos III": 37,
+  "Auxiliar Operacional de Logística II": 38,
+  "Auxiliar Operacional de Logística III": 38,
+  "Auxiliar Operacional de Mina - Administrativo": 39,
+  "Auxiliar de Perfuração e Desmonte (Afiação BITS)": 40,
+  "Auxiliar de Perfuração e Desmonte Administrativo": 40,
+  "Auxiliar de Perfuração e Desmonte Operacional": 40,
+  "Auxiliar de Topografia": 41,
+  "Blaster": 42,
+  "Borracheiro": 43,
+  "Controlador de Ferramentaria I": 44,
+  "Controlador de Lavra": 45,
+  "Coordenador de Serviço Técnico Geotecnia Mineração": 46,
+  "Coordenador de Serviço Técnico Planejamento Lavra Mineração": 46,
+  "Eletricista de Manutenção de Equipamentos Móveis I": 48,
+  "Eletricista de Manutenção de Equipamentos Móveis II": 48,
+  "Eletricista de Manutenção de Equipamentos Móveis III": 48,
+  "Engenheiro Especialista Planejamento Lavra": 49,
+  "Engenheiro Geotécnico Mineração Sênior": 50,
+  "Engenheiro Geotécnico de Barragem Sênior": 50,
+  "Engenheiro Geotécnico de Mineração Sênior": 50,
+  "Engenheiro de Manutenção Elétrica Sênior": 51,
+  "Engenheiro de Manutenção Mecânica de Mineração Sênior": 52,
+  "Engenheiro de Mina": 53,
+  "Engenheiro de Mina Pleno": 53,
+  "Engenheiro de Mina Sênior": 53,
+  "Engenheiro de Processos Beneficiamento Mineração Pleno": 54,
+  "Engenheiro de Processos Mineração Sênior": 55,
+  "Engenheiro de Projetos Mineração Sênior": 56,
+  "Engenheiro de Segurança do Trabalho Mineração Sênior": 59,
+  "Engenheiro de Segurança do Trabalho Sênior": 58,
+  "Especialista de Processos de Mineração": 62,
+  "Especialista em Geologia de Mineração": 60,
+  "Especialista em Meio Ambiente": 61,
+  "Estagiário Nível Superior": 63,
+  "Estagiário Nível Técnico": 64,
+  "Gerente Comercial Logística Mineração": 67,
+  "Gerente Geral de Operações Serra Azul": 77,
+  "Gerente Geral de Tecnologia CTO Mineração": 78,
+  "Gerente de Controladoria Serra Azul": 68,
+  "Gerente de Manutenção Engenharia Mina": 71,
+  "Gerente de Manutenção Serra Azul": 70,
+  "Gerente de Meio Ambiente Serra Azul": 72,
+  "Gerente de Operação Mina": 73,
+  "Gerente de Operações de Beneficiamento": 74,
+  "Gerente de Projetos": 69,
+  "Gerente de Saúde e Segurança do Trabalho": 76,
+  "Gerente de Área de Manutenção Elétrica, Instrumentação e Automação": 66,
+  "Instrutor de Equipamentos Mina": 79,
+  "Lubrificador de Equipamentos Móveis I": 81,
+  "Lubrificador de Equipamentos Móveis II": 81,
+  "Lubrificador de Equipamentos Móveis III": 81,
+  "Mecânico de Manutenção Industrial I": 83,
+  "Mecânico de Manutenção Industrial II": 83,
+  "Mecânico de Manutenção Industrial III": 83,
+  "Mecânico de Manutenção de Equipamentos Móveis I": 82,
+  "Mecânico de Manutenção de Equipamentos Móveis II": 82,
+  "Mecânico de Manutenção de Equipamentos Móveis III": 82,
+  "Motorista de Caminhão de Insumos": 85,
+  "Motorista de Mina": 86,
+  "Médico do Trabalho": 84,
+  "Médico do Trabalho Mineração": 84,
+  "Operador de Caminhão Comboio I": 87,
+  "Operador de Caminhão Comboio II": 87,
+  "Operador de Equipamentos Móveis": 88,
+  "Operador de Sala de Controle I": 89,
+  "Operador de Sala de Controle III": 89,
+  "Operador de Tratamento de Minério I (Pellet Feed)": 90,
+  "Operador de Tratamento de Minério II (Pellet Feed)": 90,
+  "Operador de Tratamento de Minério III (Pellet Feed)": 90,
+  "Soldador de Manutenção de Equipamentos Móveis I": 91,
+  "Soldador de Manutenção de Equipamentos Móveis III": 91,
+  "Supervisor Operacional de Beneficiamento": 101,
+  "Supervisor Operacional de Manutenção Mecânica Industrial": 102,
+  "Supervisor de Almoxarifado": 92,
+  "Supervisor de Beneficiamento": 93,
+  "Supervisor de Infraestrutura Operacional Mina": 94,
+  "Supervisor de Laboratório": 95,
+  "Supervisor de Lavra": 96,
+  "Supervisor de Manutenção Elétrica Industrial": 97,
+  "Supervisor de Manutenção Mecânica Industrial": 99,
+  "Supervisor de Manutenção de Equipamentos Móveis": 98,
+  "Supervisor de Operações Logísticas": 100,
+  "Supervisor de PPCM": 104,
+  "Supervisor de Perfuração e Desmonte": 103,
+  "Topógrafo": 137,
+  "Técnico Especializado em Automação": 109,
+  "Técnico Especializado em Beneficiamento": 110,
+  "Técnico Especializado em Elétrica": 111,
+  "Técnico Especializado em Inspeção Elétrica": 112,
+  "Técnico Especializado em Inspeção Mecânica": 113,
+  "Técnico Especializado em Instrumentação": 114,
+  "Técnico Especializado em Mecânica": 115,
+  "Técnico Especializado em Mecânica de Equipamentos Móveis": 116,
+  "Técnico Especializado em PPCM": 118,
+  "Técnico Operacional de Mina": 129,
+  "Técnico de Automação Industrial": 105,
+  "Técnico de Beneficiamento": 106,
+  "Técnico de Beneficiamento I": 106,
+  "Técnico de Beneficiamento II": 106,
+  "Técnico de Beneficiamento III": 106,
+  "Técnico de Compras": 107,
+  "Técnico de Inspeção Elétrica Industrial": 121,
+  "Técnico de Inspeção Mecânica Industrial": 120,
+  "Técnico de Inspeção em Manutenção Elétrica Industrial": 121,
+  "Técnico de Inspeção em Mecânica Industrial": 120,
+  "Técnico de Instrumentação Elétrica I": 122,
+  "Técnico de Instrumentação Elétrica II": 122,
+  "Técnico de Instrumentação Elétrica III": 122,
+  "Técnico de Instrumentação I": 122,
+  "Técnico de Instrumentação II": 122,
+  "Técnico de Instrumentação III": 122,
+  "Técnico de Lubrificação de Equipamentos Móveis I": 124,
+  "Técnico de Manutenção Elétrica Industrial": 126,
+  "Técnico de Manutenção Elétrica Industrial I": 126,
+  "Técnico de Manutenção Elétrica Industrial II": 126,
+  "Técnico de Manutenção Elétrica Industrial III": 126,
+  "Técnico de Manutenção Elétrica de Equipamentos Móveis I": 125,
+  "Técnico de Manutenção Elétrica de Equipamentos Móveis III": 125,
+  "Técnico de Manutenção Mecânica Industrial": 128,
+  "Técnico de Manutenção Mecânica de Equipamentos Móveis I": 127,
+  "Técnico de Manutenção Mecânica de Equipamentos Móveis III": 127,
+  "Técnico de PPCM": 131,
+  "Técnico de PPCM I": 131,
+  "Técnico de PPCM II": 131,
+  "Técnico de PPCM III": 131,
+  "Técnico de Perfuração e Desmonte": 130,
+  "Técnico de Processos Logística Mineração": 132,
+  "Técnico de Projetos": 133,
+  "Técnico de Sala de Controle do Beneficiamento": 134,
+  "Técnico de Suprimentos": 136,
+  "Técnico de Suprimentos (Inflamáveis)": 136,
+  "Técnico em Enfermagem do Trabalho": 108,
+  "Técnico em Enfermagem do Trabalho I": 108,
+  "Técnico em Enfermagem do Trabalho II": 108,
+  "Técnico em Geotecnia I": 119,
+  "Técnico em Geotecnia III": 119,
+  "Técnico em Laboratório I": 123,
+  "Técnico em Laboratório II": 123,
+  "Técnico em Laboratório III": 123,
+  "Técnico em Segurança do Trabalho": 135,
+  "Técnico em Segurança do Trabalho II - Adm": 135,
+  "Técnico em Segurança do Trabalho III - Adm": 135,
+};
 const DEPARA_RAW = {"Administração|Apoio Administrativo": "APOIO ADM", "Administração|Comunicação": "APOIO ADM", "Administração|Controladoria": "APOIO ADM", "Administração|Medicina do Trabalho": "SESMT", "Administração|Recursos Humanos": "PESSOAS BP", "Administração|Segurança do Trabalho": "SESMT", "Administração|Segurança do Trabalho - Adm": "SESMT", "Almoxarifado|Almoxarifado": "ALMOX SUPRI", "Almoxarifado|Almoxarifado - Adm": "ALMOX SUPRI", "Almoxarifado|Inflamáveis": "ALMOX SUPRI", "Beneficiamento Britagem/Concentração/Via Seca e Úmida (Hídrico)|Beneficiamento Britagem/Concentração/Via Seca e Úmida (Hídrico)": "BENEFICIAMENTO", "Centro de Monitoramento|Centro de Monitoramento": "MEIO AMB", "Civil|Apoio Administrativo Civil": "APOIO ADM", "ECJ|Segurança do Trabalho": "SESMT", "Engenharia de Processos|Serviços Técnicos": "TEC CTO MINA", "Gerência|Gerência Geral Operações Serra Azul": "APOIO ADM", "Gerência|Meio Ambiente": "MEIO AMB", "Gerência|Relação Comunidade Corporativa": "RELAC COMUNIDADE", "Gerência Engenharia de Manutenção|Planejamento de Manutenção": "MANUT IND", "Gerência Geral|Serviços Técnicos": "TEC CTO MINA", "Gerência Manutenção|Equipamentos Móveis Borracharia": "EQM", "Gerência Manutenção|Equipamentos Móveis Comboio": "EQM", "Gerência Manutenção|Lubrificação Manutenção Industrial": "MANUT IND", "Gerência Manutenção|Lubrificação de Equipamentos Móveis": "EQM", "Gerência Manutenção|Manutenção Elétrica": "MANUT IND", "Gerência Manutenção|Manutenção Elétrica Industrial": "MANUT IND", "Gerência Manutenção|Manutenção Elétrica Industrial - Automação, Instrumentação e Elétrica (Pellet Feed)": "BENEFICIAMENTO", "Gerência Manutenção|Manutenção Elétrica Industrial - Especialistas Automação, Instrumentação e Elétrica (Pellet Feed)": "BENEFICIAMENTO", "Gerência Manutenção|Manutenção Elétrica Industrial - Técnico Especializado Inspeção Elétrica (Pellet Feed)": "BENEFICIAMENTO", "Gerência Manutenção|Manutenção Elétrica de Equipamentos Móveis": "EQM", "Gerência Manutenção|Manutenção Equipamentos Móveis": "EQM", "Gerência Manutenção|Manutenção Equipamentos Móveis Solda": "EQM", "Gerência Manutenção|Manutenção Equipamentos Móveis “PPCM”": "EQM", "Gerência Manutenção|Manutenção Industrial": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Concentração e Britagem": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Elétrica “PPCM”": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Mecânicos": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Pellet Feed": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Preditiva": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Solda": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Técnico Especializado em Mecânica “PPCM - PELLET FEED”": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Técnico Especializado “PPCM - PELLET FEED”": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Técnico de Inspeção “PPCM - PELLET FEED”": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Técnico “PPCM”": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Técnicos de Manutenção": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Técnicos de Manutenção e Mecânicos \"PELLET FEED”": "MANUT IND", "Gerência Manutenção|Manutenção Industrial Vulcanização": "MANUT IND", "Gerência Manutenção|Manutenção Industrial e Manutenção Equipamentos Móveis": "EQM", "Gerência Manutenção|Manutenção Industrial e Manutenção Equipamentos Móveis (ADM)": "EQM", "Gerência Manutenção|Manutenção Industrial “PPCM”": "MANUT IND", "Gerência Manutenção|Manutenção Mecânica de Equipamentos Móveis": "EQM", "Gerência Manutenção|Operação de Caminhão Munck": "EQM", "Gerência Manutenção|Técnico de Manutenção de Equipamentos Móveis": "EQM", "Gerência Mina|Auxiliares Operacionais": "OP MINA", "Gerência Mina|Controlador de Lavra": "OP MINA", "Gerência Mina|Controle de Produção": "OP MINA", "Gerência Mina|Operação Mini Carregadeira": "OP MINA", "Gerência Mina|Operação de  Trator de Esteira": "OP MINA", "Gerência Mina|Operação de Caminhão  Scania (Báscula/Pipa)": "OP MINA", "Gerência Mina|Operação de Caminhão Sany (Báscula/Pipa)": "OP MINA", "Gerência Mina|Operação de Escavadeira": "OP MINA", "Gerência Mina|Operação de Motoniveladora": "OP MINA", "Gerência Mina|Operação de Pá Carregadeira": "OP MINA", "Gerência Mina|Supervisão de Operação Mina": "OP MINA", "Gerência Mina|Treinamento Equipamentos Mina": "OP MINA", "Gerência Operação Mina|Engenharia de Mina": "OP MINA", "Gerência Operações|Beneficiamento Pellet Feed (ADM)": "BENEFICIAMENTO", "Gerência Operações Beneficiamento|Pellet Feed Adm": "BENEFICIAMENTO", "Gerência Perfuração e Desmonte|Afiação de BITS": "OP MINA", "Gerência Perfuração e Desmonte|Auxiliar de Desmonte": "OP MINA", "Gerência Perfuração e Desmonte|Blasters e Técnicos": "OP MINA", "Gerência Perfuração e Desmonte|Caminhão Baú - Explosivos": "OP MINA", "Gerência Perfuração e Desmonte|Operação de Perfuratriz": "OP MINA", "Gerência Perfuração e Desmonte|Supervisão de Perfuração e Desmonte": "OP MINA", "Gerência “Estagiários e Aprendizes”|Gerência “Estagiários e Aprendizes”": "PESSOAS BP", "Logística|Balança": "COMERC LOG", "Logística|Comercial Logística": "COMERC LOG", "Logística|Controlador Máquinas Veículos Logística": "COMERC LOG", "Logística|Gerência": "COMERC LOG", "Logística|Operação": "COMERC LOG", "Meio Ambiente|Meio Ambiente": "MEIO AMB", "Pellet Feed|Beneficiamento Técnicos e Líderes": "BENEFICIAMENTO", "Pellet Feed|Gerência Beneficiamento Pellet Feed": "BENEFICIAMENTO", "Planejamento Geotécnico|Serviços Técnicos": "MEIO AMB", "Planta de Beneficiamento|Beneficiamento Britagem": "BENEFICIAMENTO", "Planta de Beneficiamento|Beneficiamento Concentração": "BENEFICIAMENTO", "Planta de Beneficiamento|Operação de Sala Controle Beneficiamento Concentração/Britagem/Pellet Feed": "BENEFICIAMENTO", "Planta de Beneficiamento|Supervisão Beneficiamento Geral": "BENEFICIAMENTO", "Planta de Beneficiamento (Planta Antiga)|Beneficiamento Britagem (Planta Antiga)": "BENEFICIAMENTO", "Planta de Beneficiamento (Planta Antiga)|Beneficiamento Concentração (Planta Antiga)": "BENEFICIAMENTO", "Projetos|Engenharia de Projetos": "TEC CTO MINA", "Projetos|Gerência Projetos": "TEC CTO MINA", "Projetos|Projeto Geotécnico": "TEC CTO MINA", "Projetos|Reparação Social": "RELAC COMUNIDADE", "Qualidade|Laboratório Físico": "LABORATÓRIO", "Qualidade|Laboratório Químico": "LABORATÓRIO", "Qualidade|Laboratório Químico - Adm": "LABORATÓRIO", "Suprimentos|Compras": "ALMOX SUPRI"};
 
 </script>
@@ -879,7 +1239,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.18";
+const VERSAO = "2026.12.28";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1079,6 +1439,96 @@ function melhoriasDaAEP(a){
 }
 const temDados = tr => !!tr && (["resp", "prazo", "sig", "acao", "evid", "conc", "efic"].some(k => String(tr[k] || "").trim()) || (!!tr.sit && tr.sit !== "Aberta"));
 const extrasDe = base => Object.keys(S.melhorias).filter(k => k.startsWith(base + "|")).sort((x, y) => Number(x.split("|")[2]) - Number(y.split("|")[2]));
+/* ---------------- EFETIVO DO RH E GRUPOS DE CARGO DA META ----------------
+   A referência da meta deixou de ser o plano do SIG, onde cada AEP tinha mês marcado, e passou a ser
+   o cargo que tem gente trabalhando, pela planilha de efetivo do RH. Isso tira a amarração de mês:
+   a avaliação é feita quando dá e o mês aparece depois, pela data de conclusão.
+   O nome que manda é o do RH, porque é por ele que se acha o cargo na planilha do efetivo.
+   I, II, III e Jr, Pl, Sr contam como um cargo só, e dá para separar ou juntar, porque ergonomia se
+   faz na prática: às vezes o Motorista I e o II fazem a mesma coisa, às vezes não.
+   config/grupos = { sep: ["NOME DO GRUPO"], jun: [["ID","ID"]], motivo: { chave: texto }, em: { chave: data } } */
+let GRUPOS_CACHE = null;
+const limparGrupos = () => { GRUPOS_CACHE = null; };
+const NIV_RX = /(?:^|[\s(])(I{1,3}|IV|J[úu]nior|Pleno|S[êe]nior|JR|PL|SR)(?:[\s)]|$)/i;
+/* Nível escrito no nome do cargo, do RH ou da AEP. Vazio quando o nome não traz nível. */
+function nivelDe(txt){
+  const m = NIV_RX.exec(" " + String(txt || "").trim() + " "); if (!m) return "";
+  const t = m[1].toUpperCase();
+  return t === "JÚNIOR" || t === "JUNIOR" ? "JR" : t === "PLENO" ? "PL" : t === "SÊNIOR" || t === "SENIOR" ? "SR" : t;
+}
+const chaveCargo = c => String(c || "").replace(/\s+/g, " ").trim();
+/* Nome do cargo sem o nível no fim, para "Motorista de Mina II" achar o grupo de "Motorista de Mina". */
+const semNivelTxt = c => chaveCargo(c).replace(/[\s(]*\b(I{1,3}|IV|J[úu]nior|Pleno|S[êe]nior|JR|PL|SR)\b[\s)]*$/i, "").trim();
+let EFD_CACHE = null;
+/* De-para do cargo escrito na AEP para o índice do grupo base, com o espaço em branco normalizado. */
+function efDepara(){
+  if (EFD_CACHE) return EFD_CACHE;
+  EFD_CACHE = {};
+  for (const k in EF_DEPARA){ const i = EF_DEPARA[k]; EFD_CACHE[chaveCargo(k)] = i;
+    const sn = semNivelTxt(k); if (sn && EFD_CACHE[sn] === undefined) EFD_CACHE[sn] = i; }
+  /* O nome do RH também acha o grupo, porque é por ele que se confere na planilha do efetivo. */
+  EF_GRUPOS.forEach((g, i) => { if (EFD_CACHE[g.n] === undefined) EFD_CACHE[g.n] = i;
+    g.c.forEach(([c]) => { if (EFD_CACHE[chaveCargo(c)] === undefined) EFD_CACHE[chaveCargo(c)] = i; }); });
+  return EFD_CACHE;
+}
+/* Índice do grupo base de um cargo. O nível escrito no nome não muda o grupo, porque ele não conta na meta. */
+function baseDoCargo(c){
+  const D = efDepara(), k = chaveCargo(c);
+  if (D[k] !== undefined) return D[k];
+  const sn = semNivelTxt(k);
+  return sn && D[sn] !== undefined ? D[sn] : undefined;
+}
+/* Grupos valendo agora: o padrão do efetivo, com as separações e junções que o profissional fez. */
+function gruposEf(){
+  if (GRUPOS_CACHE) return GRUPOS_CACHE;
+  const aj = S.grupos || {}, sep = new Set(aj.sep || []), jun = (aj.jun || []).filter(x => Array.isArray(x) && x.length > 1);
+  let L = [];
+  EF_GRUPOS.forEach((g, i) => {
+    if (sep.has(g.n) && g.c.length > 1)
+      g.c.forEach(([c, p]) => L.push({ id: g.n + "#" + c, n: c, e: g.e, c: [[c, p]], p, u: g.u, base: i, sep: true }));
+    else L.push({ id: g.n, n: g.n, e: g.e, c: g.c, p: g.p, u: g.u, base: i });
+  });
+  jun.forEach(ids => {
+    const ps = ids.map(x => L.find(g => g.id === x)).filter(Boolean);
+    if (ps.length < 2) return;
+    L = L.filter(g => !ps.includes(g));
+    L.push({ id: ps.map(g => g.id).join("+"), n: ps.map(g => g.n).join(" + "),
+             e: ps.map(g => g.e).filter(Boolean).join(" + "), c: ps.flatMap(g => g.c),
+             p: ps.reduce((t, g) => t + g.p, 0), u: ps[0].u, base: ps[0].base, jun: ids.slice() });
+  });
+  L.sort((a, b) => a.n.localeCompare(b.n, "pt-BR"));
+  GRUPOS_CACHE = L; return L;
+}
+/* Grupo de uma AEP. Null quando o cargo dela não tem ninguém trabalhando no efetivo. */
+function grupoDaAEP(a){
+  const i = baseDoCargo(a && a.meta && a.meta.cargo);
+  if (i === undefined) return null;
+  const L = gruposEf(), base = EF_GRUPOS[i];
+  let g = L.find(x => x.base === i && !x.sep && !x.jun);
+  if (g) return g;
+  /* Grupo separado por nível: a AEP vai para o nível que o nome dela traz; sem nível, fica no primeiro. */
+  const niv = nivelDe(a.meta.cargo), cs = base.c.map(([c]) => c);
+  const alvo = (niv && cs.find(c => nivelDe(c) === niv)) || cs[0];
+  return L.find(x => x.c.some(([c]) => c === alvo)) || null;
+}
+const aepsDoGrupo = g => Object.values(S.aeps).filter(a => { const x = grupoDaAEP(a); return x && x.id === g.id; });
+/* Situação do grupo na meta: feito quando tem AEP concluída, e o resto na ordem do que está mais adiantado. */
+function sitGrupo(g){
+  const L = aepsDoGrupo(g);
+  if (!L.length) return "sem";
+  if (L.some(a => a.status === "concluida" || a.status === "revisao")) return "feito";
+  if (L.some(a => a.status === "em_andamento")) return "andamento";
+  if (L.every(a => cancelada(a))) return "cancelada";
+  return "aberta";
+}
+/* AEP que não tem grupo: o cargo dela não tem mais ninguém trabalhando, então sai da meta. */
+const semEfetivo = a => !!(a && a.meta && chaveCargo(a.meta.cargo) && baseDoCargo(a.meta.cargo) === undefined);
+async function salvarGrupos(){
+  limparGrupos(); if (!S.db) return;
+  setSaveState("Salvando…");
+  try { await S.db.doc("config/grupos").set(clone(S.grupos || {})); setSaveState("Salvo"); }
+  catch(e){ setSaveState("Erro ao salvar"); }
+}
 /* Ajustes combinados na auditoria do PGR (30/10 e 03/11/2026). Cada um roda uma vez e fica marcado em config/ajustes. */
 const AJ_COERGO = "Comitê de Ergonomia (COERGO MSA), que trata as demandas e queixas dos empregados levantadas nas avaliações ergonômicas, com ações acompanhadas no SIG";
 const AJ_OT06 = {
@@ -1154,6 +1604,20 @@ async function aplicarAjustes(){
   };
   passo("inclusao-pcmso-071226", () => incluirCargos(INCLUSAO_071226));
   passo("inclusao-pcmso-181226", () => incluirCargos(INCLUSAO_181226));
+  /* Referência nova: um cargo do efetivo, uma AEP. Para o cargo que tem gente trabalhando e não tinha
+     nenhuma AEP no sistema, o ajuste abre uma, não iniciada, com o nome do RH. Roda uma vez só. */
+  passo("aep-por-cargo-efetivo", () => {
+    gruposEf().forEach(g => {
+      if (Object.values(S.aeps).some(a => { const x = grupoDaAEP(a); return x && x.id === g.id; })) return;
+      const a = novaAEP();
+      a.status = "nao_iniciada"; a.criadoEm = agora;
+      a.meta.cargo = g.e || g.n; a.meta.setor = ""; a.meta.area = g.u || ""; a.meta.eg = "";
+      a.efetivo = { grupo: g.id, rh: g.c.map(c => c[0]), pessoas: g.p, em: EFETIVO.em,
+        nota: `AEP aberta pela referência nova de meta: o cargo ${g.n} tem ${g.p} pessoa(s) trabalhando no efetivo do RH de ${EFETIVO.em} e não tinha nenhuma avaliação no sistema. Confirme a gerência e a área na etapa 1.` };
+      S.aeps[a.id] = a; docs.add(a.id);
+    });
+    limparGrupos();
+  });
   let falhou = 0;
   for (const id of docs){ try { await gravarAEPLote(id, S.aeps[id]); } catch(_){ falhou++; } cls.delete(id); }
   if (falhou){ S.ajRodando = false; toast("Um ajuste automático não foi gravado. Recarregue a página para ele rodar de novo."); return; }
@@ -1702,6 +2166,7 @@ const conclusaoSugerida = r => (!r.faixa ? "" : r.altas.length ? "" : r.faixa ==
    ESTADO E BANCO
    ========================================================================= */
 const S = {
+  grupos: {}, grLidos: false, fCargo: "todos", qCargo: "", grAberto: "", grJun: "", verSemEf: false,
   view:"home", aepId:null, step:1, aeps:{}, areas:{}, config:{},
   draft:null, dirty:false, saveTimer:null,
   editHz:null, hzErr:"", hzFiltro:"", hzCat:"",
@@ -1812,6 +2277,8 @@ async function iniciar(){
   db.doc("config/pgrAnterior").onSnapshot(d => { if (S.pgrAntDirty) return; S.pgrAnt = d.exists ? (d.data().decisoes || {}) : {}; AVISO_CACHE = new WeakMap();
     if (S.view === "pgrant") render(); else if (S.view === "home") atualizarHome(); }, () => {});
   db.doc("config/ajustes").onSnapshot(d => { S.ajustes = d.exists ? (d.data().feitos || {}) : {}; S.ajLidos = true; setTimeout(aplicarAjustes, 0); }, () => {});
+  db.doc("config/grupos").onSnapshot(d => { S.grupos = d.exists ? (d.data() || {}) : {}; S.grLidos = true; limparGrupos();
+    if (S.view === "cargos" || S.view === "home" || S.view === "meta") render(); }, () => { S.grLidos = true; });
   db.doc("config/fontes").onSnapshot(d => { S.fontesProprias = d.exists ? (d.data().proprias || {}) : {}; AVISO_CACHE = new WeakMap(); if (S.view === "home") atualizarHome(); }, () => {});
   db.doc("config/unidade").onSnapshot(d => { S.config = d.exists ? d.data() : {}; if (S.view === "config" && !S.cfgDraft) render(); if (S.view === "home") render(); }, () => {});
 }
@@ -1969,6 +2436,7 @@ function render(){
   const app = $("#app");
   document.body.classList.toggle("org-full", S.view === "organograma" && !!S.orgFull);
   if (S.view === "home") app.innerHTML = vHome();
+  else if (S.view === "cargos") app.innerHTML = vCargos();
   else if (S.view === "gerencia") app.innerHTML = vGerencia();
   else if (S.view === "melhorias") app.innerHTML = vMelhorias();
   else if (S.view === "pendencias") app.innerHTML = vPendencias();
@@ -2075,6 +2543,9 @@ function listaBase(){
     .filter(a => S.fStatus.includes("cancelada") || ativa(a))
     .filter(a => !S.fStatus.length || S.fStatus.includes(a.status||"nao_iniciada"))
     .filter(a => passaSetor(a))
+    /* AEP de cargo que não aparece mais no efetivo do RH sai da lista por padrão. Ela não é apagada nem some
+       do inventário e do plano de ação: fica guardada, aparece na tela de Cargos e volta com o botão. */
+    .filter(a => S.verSemEf || !semEfetivo(a))
     .filter(a => !t || norm(`${a.numero} ${a.meta?.cargo} ${a.meta?.setor} ${a.meta?.area} ${a.meta?.eg}`).includes(t));
 }
 /* Recorte do plano (previstas, contam na meta, atrasadas): aplicado por cima dos outros filtros */
@@ -2201,7 +2672,7 @@ function vHome(){
   return `
   <div class="pagehead">
     <div><h1>AEPs 2026</h1><p>Uma AEP por cargo/função, com o andamento do plano PLA202609SA20-30 (SIG).</p></div>
-    <div class="row"><button class="btn" type="button" data-act="repAbrir">Replanejar mês</button><button class="btn" type="button" data-act="evAbrir">Evidência do mês para o SIG</button><button class="btn" type="button" data-act="listaExcel" id="btnListaX">Lista em Excel</button><button class="btn" type="button" data-act="planoSIG" id="btnPlanoX">Refazer plano do SIG</button><button class="btn" type="button" data-act="toggleExport">Exportar para o PGR</button><button class="btn primary" type="button" data-act="nova">+ Nova AEP</button></div>
+    <div class="row"><button class="btn" type="button" data-act="repAbrir">Replanejar mês</button><button class="btn" type="button" data-act="evAbrir">Evidência do mês para o SIG</button><button class="btn" type="button" data-act="listaExcel" id="btnListaX">Lista em Excel</button><button class="btn" type="button" data-act="cargosExcel" id="btnCargosX" title="Uma coluna só: CARGOS AEP no topo e os nomes abaixo">Cargos em Excel</button><button class="btn" type="button" data-act="planoSIG" id="btnPlanoX">Refazer plano do SIG</button><button class="btn" type="button" data-act="toggleExport">Exportar para o PGR</button><button class="btn primary" type="button" data-act="nova">+ Nova AEP</button></div>
   </div>
   ${aviso}
   <div id="padraobox">${vPadraoBanner()}</div>
@@ -2428,6 +2899,16 @@ function dataRealizada(a){
   return /^\d{4}-\d{2}-\d{2}$/.test(campo) && campo <= conc ? campo : conc;
 }
 function mesReal(a){ return dataRealizada(a).slice(0, 7); }
+/* Data em que o documento da AEP foi fechado. É ela que diz em que mês a avaliação entra na meta por cargo:
+   o planejamento deixou de marcar mês para a AEP, então o mês passou a ser consequência do que ficou pronto. */
+function dataConcl(a){
+  if (!a || (a.status !== "concluida" && a.status !== "revisao")) return "";
+  const x = a.concluidoPrimeiro || a.concluidoEm; if (!x) return "";
+  const d = new Date(x);
+  return isNaN(d) ? String(x).slice(0, 10)
+    : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const mesConcl = a => dataConcl(a).slice(0, 7);
 const mesesPlano = () => [...new Set([...Object.values(PLANO_PADRAO), ...Object.values(S.plano||{})])].filter(Boolean).sort();
 /* A cancelada continua no plano: ela ocupa a linha dela e fecha o mês previsto, em separado das realizadas.
    20 planejadas = 18 realizadas + 2 canceladas com justificativa. O total do plano não muda. */
@@ -2474,6 +2955,75 @@ function dadosMeta(L0){
     semPlano: L.filter(a => !mesPlan(a)).length };
 }
 const pctTxt = v => v == null ? "—" : `${(v*100).toFixed(1).replace(".", ",")}%`;
+/* ---------------- APURAÇÃO DA META POR CARGO ----------------
+   A unidade da meta deixou de ser a AEP com mês marcado e passou a ser o grupo de cargo do efetivo.
+   O grupo está cumprido quando tem uma AEP concluída, e entra no mês em que o documento foi fechado.
+   Nenhuma AEP tem mês a cumprir, então nenhuma precisa ser cancelada por causa de mês. */
+function dadosCargos(L0){
+  const G = gruposEf(), meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1];
+  const hoje = hojeISO().slice(0, 7), atual = hoje < ini ? ini : hoje > fim ? fim : hoje;
+  const porId = {};
+  L0.forEach(a => { const g = grupoDaAEP(a); if (g) (porId[g.id] = porId[g.id] || []).push(a); });
+  /* Com filtro de gerência, a meta é a dos cargos que aparecem no filtro. Sem filtro, é a lista inteira. */
+  const todas = L0.length === Object.values(S.aeps).length;
+  const alvo = todas ? G : G.filter(g => porId[g.id]);
+  const mes = Object.fromEntries(meses.map(m => [m, 0])), lista = Object.fromEntries(meses.map(m => [m, []]));
+  const itens = alvo.map(g => {
+    const As = (porId[g.id] || []).slice().sort((x, y) => idNum(x) - idNum(y));
+    const fin = As.filter(a => mesConcl(a)).sort((x, y) => dataConcl(x).localeCompare(dataConcl(y)));
+    const sit = !As.length ? "sem" : fin.length ? "feito"
+      : As.some(a => (a.status || "") === "em_andamento" || (a.status || "") === "andamento") ? "andamento"
+      : As.every(cancelada) ? "cancelada" : "aberta";
+    let m = "";
+    if (fin.length){ m = mesConcl(fin[0]); m = m < ini ? ini : m > fim ? fim : m; mes[m]++; lista[m].push(fin[0]); }
+    return { g, aeps: As, sit, mes: m, por: fin[0] || null };
+  });
+  const cont = st => itens.filter(x => x.sit === st).length;
+  const total = itens.length, feitos = cont("feito");
+  let ac = 0;
+  const acum = meses.map(m => { ac += mes[m]; return { m, n: mes[m], ac, atual: m === atual }; });
+  const restantes = meses.filter(m => m >= atual).length;
+  return { meses, atual, itens, total, feitos, andamento: cont("andamento"), abertas: cont("aberta"),
+    canceladas: cont("cancelada"), sem: cont("sem"), mes, lista, acum,
+    faltam: Math.max(0, total - feitos), pct: total ? feitos / total : null,
+    ritmo: restantes ? Math.max(0, total - feitos) / restantes : null,
+    foraEf: L0.filter(semEfetivo).sort((x, y) => idNum(x) - idNum(y)) };
+}
+/* Cumprido por mês contra o total de cargos. A barra é o que foi cumprido no mês e a linha é o
+   acumulado subindo até a linha tracejada do total, tudo na mesma escala de cargos. */
+function graficoCargos(D){
+  const n = D.acum.length, bw = 20, slot = 58, top = 34, h = 170, W = 52 + n * slot, H = top + h + 28;
+  const max = Math.max(1, D.total, ...D.acum.map(x => x.ac));
+  const y = v => top + h - (v / max) * h, alt = v => Math.max(0, (v / max) * h);
+  const cx = i => 52 + i * slot + slot / 2, yTot = y(D.total);
+  const linha = D.acum.map((x, i) => `${cx(i)},${y(x.ac)}`).join(" ");
+  const area = `52,${top + h} ${linha} ${cx(n-1)},${top + h}`;
+  const barras = D.acum.map((x, i) => {
+    const x0 = cx(i) - bw / 2, ab = x.n ? Math.max(6, alt(x.n)) : 0;
+    const b = x.n ? `<rect x="${x0}" y="${top + h - ab}" width="${bw}" height="${ab}" rx="3" class="gcm"><title>${mesLongo(x.m)}: ${x.n} cargo(s) cumprido(s) no mês</title></rect>
+      <text x="${cx(i)}" y="${top + h - ab - 5}" text-anchor="middle" class="gv">${x.n}</text>` : "";
+    return `${x.atual ? `<rect x="${52 + i*slot + 2}" y="${top - 26}" width="${slot - 4}" height="${h + 58}" rx="6" class="gcur"/>` : ""}${b}
+      <text x="${cx(i)}" y="${top + h + 18}" text-anchor="middle" class="gl${x.atual ? " gb" : ""}">${mesRot(x.m)}</text>`;
+  }).join("");
+  const pontos = D.acum.map((x, i) => `<circle cx="${cx(i)}" cy="${y(x.ac)}" r="3.5" class="gcp"><title>${mesLongo(x.m)}: ${x.ac} de ${D.total} cumpridos</title></circle>`).join("");
+  const ult = D.acum[n-1], porMes = D.meses.filter(m => (D.lista[m] || []).length);
+  return `<div class="glegend"><span><i class="gcm"></i>Cumprido no mês</span><span><i class="gca"></i>Somando os meses</span><span class="tiny muted">A linha tracejada é o total de cargos a avaliar</span></div>
+  <div class="tablewrap"><svg class="gmeta" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+      aria-label="Cargos cumpridos por mês, somando até o total de ${D.total}">
+    <line x1="46" x2="${W - 6}" y1="${top + h}" y2="${top + h}" class="gaxis"/>
+    <line x1="46" x2="${W - 6}" y1="${yTot}" y2="${yTot}" class="gtot"/>
+    <text x="50" y="${yTot - 6}" class="gtott">total ${D.total} cargos</text>
+    <polygon points="${area}" class="gcarea"/><polyline points="${linha}" class="gcline"/>${pontos}
+    <text x="${cx(n-1) + 7}" y="${y(ult.ac) - 7}" text-anchor="end" class="gtott">${ult.ac}</text>
+    ${barras}</svg></div>
+  <div class="tablewrap"><table class="list mtab"><thead><tr><th>Mês</th>${D.acum.map(x => `<th class="num${x.atual ? " cur" : ""}">${mesRot(x.m)}</th>`).join("")}</tr></thead><tbody>
+    <tr><td><b>Cumpridos no mês</b></td>${D.acum.map(x => `<td class="num">${x.n || ""}</td>`).join("")}</tr>
+    <tr><td>Somando os meses</td>${D.acum.map(x => `<td class="num">${x.ac}</td>`).join("")}</tr>
+    <tr><td>Falta para o total</td>${D.acum.map(x => `<td class="num">${Math.max(0, D.total - x.ac)}</td>`).join("")}</tr>
+  </tbody></table></div>
+  ${porMes.length ? `<details class="panel" style="margin-top:12px"><summary><b>Quais cargos foram cumpridos em cada mês</b><span class="tiny muted">${D.feitos} no total</span></summary>
+    <div class="resumo-b">${porMes.map(m => `<p class="tiny" style="margin:0 0 8px"><b>${esc(mesLongo(m))}: ${D.lista[m].length}</b><br>${D.lista[m].map(a => `${esc(a.numero)} ${esc(a.meta?.cargo || "")}`).join(" · ")}</p>`).join("")}</div></details>` : ""}`;
+}
 function graficoMeta(D){
   const n = D.acum.length, bw = 16, gap = 4, slot = 56, top = 26, h = 150, W = 40 + n * slot, H = top + h + 34;
   const max = Math.max(1, ...D.acum.map(x => Math.max(x.p, x.c)));
@@ -2509,6 +3059,17 @@ function vResumoAvisos(){
     ${C.length ? `<span class="rchip" title="${esc(det)}">${C.length} cancelada(s) com justificativa · fecham o mês previsto</span>` : ""}
 </div>`;
 }
+/* Quantas AEPs saíram da meta por não ter mais ninguém no cargo, com o atalho para ver e para esconder. */
+function vSemEfetivoAviso(){
+  const todas = Object.values(S.aeps), fora = todas.filter(semEfetivo);
+  if (!fora.length) return "";
+  const feitas = fora.filter(a => a.status === "concluida" || a.status === "revisao" || a.status === "em_andamento").length;
+  return `<div class="note warn" style="margin:0 0 14px"><b>${fora.length} AEP(s) de cargo sem ninguém trabalhando.</b>
+    Pela planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}, o cargo destas AEPs não tem mais ninguém. Elas saíram da meta e
+    ${S.verSemEf ? "estão aparecendo na lista abaixo" : "não aparecem na lista abaixo"}, mas continuam guardadas com tudo que já foi feito nelas${feitas ? `, inclusive ${feitas} com trabalho já começado ou concluído` : ""}.
+    <button class="btn small" type="button" data-act="verSemEf" style="margin-left:8px">${S.verSemEf ? "Esconder de novo" : "Mostrar na lista"}</button>
+    <button class="btn small" type="button" data-go="cargos">Ver na tela de Cargos</button></div>`;
+}
 function vResumoPlano(){
   const D = dadosMeta(aepsFiltradas()), L = aepsFiltradas();
   const pm = D.at.p ? Math.min(1, D.at.c / D.at.p) : 0;
@@ -2518,25 +3079,26 @@ function vResumoPlano(){
 function painelCorpo(){
   const L = aepsFiltradas(), tot = L.length, c = st => L.filter(a => (a.status||"nao_iniciada") === st).length;
   const concl = c("concluida"), and = c("andamento"), nao = c("nao_iniciada"), rev = c("revisao"), canc = c("cancelada");
-  const D = dadosMeta(L), mesTxt = mesLongo(D.atual);
-  const pm = D.at.p ? Math.min(1, D.at.c / D.at.p) : 0;
+  const D = dadosMeta(L), mesTxt = mesLongo(D.atual), C = dadosCargos(L);
+  const pm = C.total ? Math.min(1, C.feitos / C.total) : 0;
   const stChip = a => { const st = a.status || "nao_iniciada"; return `<span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>`; };
   return `
   <div class="stats" style="margin-top:0"><div class="stat"><b>${tot}</b><span>AEPs ${temFiltroSetor() ? "no filtro de gerência" : "cadastradas"}</span></div><div class="stat"><b>${concl + rev}</b><span>Realizadas${rev ? ` <span class="faint">(${rev} em revisão)</span>` : ""}</span></div><div class="stat"><b>${and}</b><span>Em andamento</span></div><div class="stat"><b>${nao}</b><span>Não iniciadas</span></div>${canc ? `<div class="stat"><b>${canc}</b><span>Canceladas</span></div>` : ""}${D.fora.length ? `<div class="stat"><b>${D.fora.length}</b><span>Fora da meta</span></div>` : ""}</div>
   ${D.fora.length ? `<p class="tiny muted" style="margin:-4px 0 10px">${D.fora.length === 1 ? "1 AEP está" : `${D.fora.length} AEPs estão`} fora da meta do plano: ${D.fora.map(a => `<b>${esc(a.numero)}</b> ${esc(a.meta?.cargo || "")}`).join(" · ")}. ${D.fora.length === 1 ? "Ela é avaliada" : "Elas são avaliadas"} e ${D.fora.length === 1 ? "entra" : "entram"} no inventário, mas não ${D.fora.length === 1 ? "muda" : "mudam"} a quantidade planejada nem a atendida de nenhum mês.</p>` : ""}
+  ${vSemEfetivoAviso()}
   ${vResumoAvisos()}
   <div class="grid g4 metacards">
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Meta de ${esc(mesTxt)}</span><p class="mbig"><b>${D.at.c}</b> de ${D.at.p}</p>
-      <div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="${D.at.p}" aria-valuenow="${D.at.c}"><div style="width:${(pm*100).toFixed(0)}%"></div></div>
-      <span class="tiny muted">${D.at.k ? `${D.at.c - D.at.k} realizada(s) + ${D.at.k} cancelada(s) com justificativa. ` : ""}${D.at.c >= D.at.p ? "Meta do mês atingida." : `Faltam ${D.at.p - D.at.c} para a meta do mês.`}${D.garantidas ? ` <b class="pos">${D.garantidas === 1 ? "1 AEP de mês seguinte" : `${D.garantidas} AEPs de meses seguintes`}</b> já ${D.garantidas === 1 ? "está feita" : "estão feitas"}.` : ""}</span></div></div>
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Atendimento acumulado</span><p class="mbig"><b class="${D.indice != null && D.indice < 1 ? "neg" : "pos"}">${pctTxt(D.indice)}</b></p>
-      <span class="tiny muted">${D.at.ca} na meta de ${D.at.pa} planejadas até ${esc(mesTxt)}</span></div></div>
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Atrasadas</span><p class="mbig"><b class="${D.atrasadas.length ? "neg" : "pos"}">${D.atrasadas.length}</b></p>
-      <span class="tiny muted">planejadas para meses anteriores e ainda não realizadas</span></div></div>
-    <div class="panel"><div class="panel-b"><span class="eyebrow">Para fechar o plano</span><p class="mbig"><b>${D.faltam}</b> AEPs</p>
-      <span class="tiny muted">${D.necessario != null ? `média de ${D.necessario.toFixed(1).replace(".", ",")} por mês até ${esc(mesRot(D.meses[D.meses.length-1]))}` : ""}${D.cancel ? ` · ${D.cancel} cancelada(s) já resolvida(s)` : ""}</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Meta de cargos</span><p class="mbig"><b>${C.feitos}</b> de ${C.total}</p>
+      <div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="${C.total}" aria-valuenow="${C.feitos}"><div style="width:${(pm*100).toFixed(0)}%"></div></div>
+      <span class="tiny muted">cargo com gente trabalhando no efetivo de ${esc(fmtData(EFETIVO.em))}${C.andamento ? ` · ${C.andamento} em andamento` : ""}</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Cumprido</span><p class="mbig"><b class="${C.pct != null && C.pct >= 1 ? "pos" : ""}">${pctTxt(C.pct)}</b></p>
+      <span class="tiny muted">${C.feitos} cargo(s) com avaliação concluída de ${C.total} a avaliar</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Sem AEP aberta</span><p class="mbig"><b class="${C.sem ? "neg" : "pos"}">${C.sem}</b></p>
+      <span class="tiny muted">cargo do efetivo que ainda não tem nenhuma AEP no sistema</span></div></div>
+    <div class="panel"><div class="panel-b"><span class="eyebrow">Para fechar</span><p class="mbig"><b>${C.faltam}</b> cargos</p>
+      <span class="tiny muted">${C.ritmo != null ? `média de ${C.ritmo.toFixed(1).replace(".", ",")} por mês até ${esc(mesRot(C.meses[C.meses.length-1]))}` : ""}</span></div></div>
   </div>
-  <div class="panel" style="margin:16px 0"><div class="panel-h"><b>Planejadas x contam na meta, por mês</b><span class="tiny muted">plano PLA202609SA20-30 · cada AEP conta no mês em que foi planejada, mesmo que a avaliação em campo tenha sido feita antes ou depois · a cancelada com justificativa também fecha o mês previsto dela</span></div><div class="panel-b">${graficoMeta(D)}</div></div>
+  <div class="panel" style="margin:16px 0"><div class="panel-h"><b>Cargos cumpridos por mês</b><span class="tiny muted">a avaliação é feita quando dá e entra no mês em que o documento foi fechado · nenhuma AEP tem mês a cumprir, então nenhuma precisa ser cancelada por causa de mês</span></div><div class="panel-b">${graficoCargos(C)}</div></div>
   ${vRiscosPainel(L.filter(ativa))}`;
 }
 /* Riscos e plano de ação no painel: classificação no Inventário, categorias, plano e envio ao PGR */
@@ -3602,6 +4164,86 @@ async function gerarPDFTax(){
   finally { const b = $("#btnTaxPDF"); if (b) { b.disabled = false; b.textContent = "Salvar em PDF"; } }
 }
 
+/* ---------------- CARGOS ----------------
+   A meta mora aqui: um cargo do efetivo, uma avaliação. O que a tela permite mexer é o agrupamento,
+   porque planejar é uma coisa e fazer é outra: às vezes o Motorista I e o II fazem a mesma coisa e
+   uma AEP cobre os dois, às vezes fazem coisas diferentes e cada um precisa da sua. */
+const CARGO_SIT = { feito: ["Cumprido", "done"], andamento: ["Em andamento", "draft"], aberta: ["AEP aberta", ""],
+  cancelada: ["Só cancelada", "fora"], sem: ["Sem AEP", "fora"] };
+const CARGO_FILT = [["todos", "Todos"], ["sem", "Sem AEP"], ["aberta", "AEP aberta"],
+  ["andamento", "Em andamento"], ["feito", "Cumpridos"], ["mexidos", "Agrupamento mexido"]];
+function vCargos(){
+  const C = dadosCargos(Object.values(S.aeps)), itens = cargoItens(C);
+  const cnt = st => C.itens.filter(x => x.sit === st).length;
+  const opf = (k, r) => { const n = k === "todos" ? C.itens.length : k === "mexidos" ? C.itens.filter(x => x.g.sep || x.g.jun).length : cnt(k);
+    return `<option value="${k}"${S.fCargo === k ? " selected" : ""}>${r} (${n})</option>`; };
+  return `<div class="pagehead"><div><h1>Cargos</h1>
+      <p class="sub">Um cargo do efetivo, uma avaliação. A meta é de <b>${C.total}</b> cargos, pela planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}, com ${EFETIVO.pessoas} pessoas trabalhando. Nenhuma AEP tem mês a cumprir: a avaliação entra no mês em que o documento foi fechado.</p></div></div>
+  <div class="stats"><div class="stat"><b>${C.total}</b><span>Cargos na meta</span></div><div class="stat"><b>${C.feitos}</b><span>Cumpridos</span></div><div class="stat"><b>${C.andamento}</b><span>Em andamento</span></div><div class="stat"><b>${C.abertas}</b><span>Com AEP aberta</span></div><div class="stat"><b>${C.sem}</b><span>Sem AEP</span></div></div>
+  <div class="panel" style="margin:12px 0"><div class="panel-b">
+    <div class="melfilt">
+      <select data-cargof="fCargo" aria-label="Situação do cargo">${CARGO_FILT.map(([k, r]) => opf(k, r)).join("")}</select>
+      <input type="search" data-cargobusca="1" value="${esc(S.qCargo || "")}" placeholder="Cargo, nome do RH ou número da AEP" aria-label="Procurar cargo">
+    </div>
+  </div></div>
+  <div id="cargoslista">${vCargoLista(itens)}</div>
+  ${vCargosFora(C)}`;
+}
+function vCargoLista(itens){
+  return itens.length ? `<div class="crgrid">${itens.map(vCargoItem).join("")}</div>`
+    : `<p class="muted" style="padding:18px 0">Nenhum cargo neste filtro.</p>`;
+}
+/* Os itens que o filtro e a busca deixam passar, para a busca redesenhar só a lista. */
+function cargoItens(C){
+  const q = norm(S.qCargo || "");
+  return C.itens.filter(x => {
+    if (S.fCargo === "mexidos") { if (!x.g.sep && !x.g.jun) return false; }
+    else if (S.fCargo !== "todos" && x.sit !== S.fCargo) return false;
+    if (!q) return true;
+    return norm(x.g.n + " " + x.g.e + " " + x.g.c.map(c => c[0]).join(" ") + " " + x.aeps.map(a => a.numero + " " + (a.meta?.cargo || "")).join(" ")).includes(q);
+  });
+}
+function vCargoItem(x){
+  const g = x.g, [rot, cls] = CARGO_SIT[x.sit] || ["", ""], ab = S.grAberto === g.id;
+  const niveis = g.c.map(([c, p]) => `${esc(c)} <span class="faint">(${p})</span>`).join(" · ");
+  const aeps = x.aeps.length ? x.aeps.map(a => `<button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button> <span class="chip ${STATUS_CLS[a.status || "nao_iniciada"]}">${STATUS[a.status || "nao_iniciada"]}</span>`).join(" · ")
+    : `<span class="faint">nenhuma AEP aberta para este cargo</span>`;
+  return `<div class="crg${ab ? " ab" : ""}">
+    <div><div class="crgn">${esc(g.n)} <span class="chip ${cls}">${rot}</span>${g.sep ? ` <span class="chip">separado</span>` : ""}${g.jun ? ` <span class="chip">juntado</span>` : ""}</div>
+      ${g.e ? `<div class="crge">${esc(g.e)}</div>` : ""}
+      <div class="crge">${g.p} pessoa(s) · ${niveis}</div>
+      <div class="crge" style="margin-top:4px">${aeps}</div>
+      ${ab ? vCargoAcoes(x) : ""}</div>
+    <div><button class="btn small" type="button" data-act="grAbrir" data-id="${esc(g.id)}">${ab ? "Fechar" : "Agrupamento"}</button></div>
+  </div>`;
+}
+/* Separar quebra o grupo em um por nível e a meta sobe. Juntar funde dois e a meta cai. Os dois ficam registrados. */
+function vCargoAcoes(x){
+  const g = x.g, aj = S.grupos || {}, outros = gruposEf().filter(o => o.id !== g.id);
+  const base = g.sep ? EF_GRUPOS[g.base] : null;
+  return `<div class="crgacao">
+    ${g.jun ? `<p class="tiny">Este cargo foi juntado com outro. ${esc((aj.motivo || {})["jun:" + g.id] || "")}</p>
+        <button class="btn small" type="button" data-act="grDesfazer" data-k="jun:${esc(g.id)}">Desfazer a junção</button>`
+      : g.sep ? `<p class="tiny">O grupo <b>${esc(base ? base.n : "")}</b> está separado por nível. ${esc((aj.motivo || {})["sep:" + (base ? base.n : "")] || "")}</p>
+        <button class="btn small" type="button" data-act="grDesfazer" data-k="sep:${esc(base ? base.n : "")}">Voltar a contar como um cargo só</button>`
+      : g.c.length > 1 ? `<p class="tiny">No efetivo este cargo tem ${g.c.length} níveis e conta como um só. Se as atividades forem diferentes, separe: a meta passa de ${gruposEf().length} para ${gruposEf().length + g.c.length - 1} cargos.</p>
+        <label class="f"><span>Por que separar</span><input type="text" id="grmot" placeholder="ex.: o I opera em frente de lavra e o II só em pátio" value=""></label>
+        <button class="btn small" type="button" data-act="grSeparar" data-id="${esc(g.id)}">Separar por nível</button>`
+      : `<p class="tiny">Este cargo tem um nível só no efetivo, então não há o que separar.</p>`}
+    ${!g.jun ? `<div class="crgjun"><label class="f"><span>Juntar com outro cargo</span><select id="grjun"><option value="">escolher…</option>${outros.map(o => `<option value="${esc(o.id)}">${esc(o.n)}${o.e ? " · " + esc(o.e) : ""}</option>`).join("")}</select></label>
+      <label class="f"><span>Por que juntar</span><input type="text" id="grmotj" placeholder="ex.: fazem a mesma atividade no mesmo posto"></label>
+      <button class="btn small" type="button" data-act="grJuntar" data-id="${esc(g.id)}">Juntar</button></div>` : ""}
+  </div>`;
+}
+/* As AEPs de cargo que não tem mais ninguém trabalhando: saem da meta e ficam guardadas com o motivo. */
+function vCargosFora(C){
+  if (!C.foraEf.length) return "";
+  return `<details class="panel" style="margin-top:18px"><summary><b>Fora da meta: cargo sem ninguém no efetivo</b><span class="tiny muted">${C.foraEf.length} AEP(s)</span></summary>
+    <div class="resumo-b"><p class="tiny muted">Estas AEPs são de cargo que não aparece na planilha de efetivo de ${esc(fmtData(EFETIVO.em))}. Elas não contam na meta e não aparecem na lista por padrão, mas continuam guardadas com tudo que já foi feito nelas.</p>
+    <div class="tablewrap"><table class="list"><thead><tr><th>AEP</th><th>Cargo</th><th>Situação</th></tr></thead><tbody>
+    ${C.foraEf.map(a => `<tr><td><button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button></td><td>${esc(a.meta?.cargo || "")}</td><td><span class="chip ${STATUS_CLS[a.status || "nao_iniciada"]}">${STATUS[a.status || "nao_iniciada"]}</span></td></tr>`).join("")}
+    </tbody></table></div></div></details>`;
+}
 /* ---------------- ORGANOGRAMA ----------------
    config/organograma = { pessoas: { id: { nome, nivel, cargo, email, telefone, chefe, setores[] } }, aepSup: { idAEP: idPessoa } }
    Cada AEP fica ligada ao supervisor pelo setor (gerência) da AEP; quando precisar, troca-se o supervisor de uma AEP (aepSup).
@@ -5416,6 +6058,29 @@ async function exportarPlanoSIG(){
   const b2 = $("#btnPlanoX"); if (b2){ b2.disabled = false; b2.textContent = "Refazer plano do SIG"; }
 }
 /* Lista de AEPs em Excel: mês planejado, situação, área e líder direto (supervisor ligado à AEP no Organograma) */
+/* Só a coluna dos cargos: A1 com o título e os nomes a partir de A2, na ordem do número da AEP.
+   Entram todas as AEPs do sistema, inclusive as canceladas e as que não contam na meta. */
+async function exportarCargos(){
+  const btn = $("#btnCargosX"); if (btn){ btn.disabled = true; btn.textContent = "Gerando…"; }
+  try {
+    const X = await carregarXLSX();
+    const L = Object.values(S.aeps).slice().sort((p, q) => idNum(p) - idNum(q));
+    const linhas = L.map(a => [(a.meta?.cargo || "").trim()]);
+    const ws = X.utils.aoa_to_sheet([["CARGOS AEP"], ...linhas]);
+    ws["!cols"] = [{ wch: 52 }]; ws["!autofilter"] = { ref: `A1:A${linhas.length + 1}` };
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "CARGOS AEP");
+    const dados = X.write(wb, { bookType: "xlsx", type: "array" }), nome = `Cargos_AEP_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    if (S.downloads) await S.downloads.save({ filename: nome, data: dados });
+    else { const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([dados], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); el.download = nome; document.body.appendChild(el); el.click(); el.remove(); }
+    const dif = new Set(linhas.map(r => norm(r[0])).filter(Boolean)).size;
+    toast(`${linhas.length} cargo(s) na coluna A, sendo ${dif} nome(s) diferentes.`);
+  } catch(e){
+    if (e && e.code === "declined") {}
+    else if (e && e.message === "xlsx") toast("Não foi possível carregar o gerador de Excel. Verifique a internet e tente de novo.");
+    else { console.error(e); toast("Não foi possível gerar a lista de cargos."); }
+  }
+  const b2 = $("#btnCargosX"); if (b2){ b2.disabled = false; b2.textContent = "Cargos em Excel"; }
+}
 async function exportarListaAEPs(){
   const btn = $("#btnListaX"); if (btn){ btn.disabled = true; btn.textContent = "Gerando…"; }
   try {
@@ -5644,6 +6309,9 @@ function campo(e, isChange){
   if (el.dataset.tax){ const cod = el.dataset.tax, c = el.dataset.tc, texto = el.tagName === "TEXTAREA" || el.type === "text";
     if (texto){ if (isChange){ atualizarTax(); return; } mudarTax(cod, c, el.value); return; }
     if (!isChange) return; mudarTax(cod, c, el.type === "checkbox" ? el.checked : el.value); atualizarTax(); return; }
+  if (el.dataset.cargof){ if (!isChange) return; S[el.dataset.cargof] = el.value; S.grAberto = ""; render(); return; }
+  if (el.dataset.cargobusca){ if (isChange) return; S.qCargo = el.value;
+    const b = $("#cargoslista"); if (b) b.innerHTML = vCargoLista(cargoItens(dadosCargos(Object.values(S.aeps)))); return; }
   if (el.dataset.taxf){ if (!isChange) return; S[el.dataset.taxf] = el.value; S.taxSel = null; render(); return; }
   if (el.dataset.taxbusca){ if (isChange) return; S.taxBusca = el.value; const b = $("#taxbody"); if (b) b.innerHTML = vTaxLinhas(); return; }
   if (el.dataset.taxmotivo){ if (isChange) return; S.taxMotivo = el.value; const b = $("#btnTaxPub"); if (b) b.disabled = !el.value.trim(); return; }
@@ -5839,6 +6507,29 @@ document.addEventListener("click", async e => {
     case "exportarPGR": exportarPGR(); break;
     case "exportarLig": exportarLigacao(); break;
     case "listaExcel": await exportarListaAEPs(); break;
+    case "cargosExcel": await exportarCargos(); break;
+    case "verSemEf": S.verSemEf = !S.verSemEf; render(); break;
+    case "grAbrir": S.grAberto = S.grAberto === btn.dataset.id ? "" : btn.dataset.id; render(); break;
+    case "grSeparar": { const g = gruposEf().find(x => x.id === btn.dataset.id); if (!g) break;
+      const mot = ($("#grmot") || {}).value || "", aj = clone(S.grupos || {});
+      aj.sep = [...new Set([...(aj.sep || []), EF_GRUPOS[g.base].n])];
+      aj.motivo = { ...(aj.motivo || {}), ["sep:" + EF_GRUPOS[g.base].n]: mot.trim() };
+      aj.em = { ...(aj.em || {}), ["sep:" + EF_GRUPOS[g.base].n]: new Date().toISOString() };
+      S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
+      toast(`${EF_GRUPOS[g.base].n} separado por nível. A meta passou para ${gruposEf().length} cargos.`); break; }
+    case "grJuntar": { const alvo = ($("#grjun") || {}).value || ""; if (!alvo){ toast("Escolha com qual cargo juntar."); break; }
+      const mot = ($("#grmotj") || {}).value || "", aj = clone(S.grupos || {}), par = [btn.dataset.id, alvo];
+      aj.jun = [...(aj.jun || []), par];
+      aj.motivo = { ...(aj.motivo || {}), ["jun:" + par.join("+")]: mot.trim() };
+      aj.em = { ...(aj.em || {}), ["jun:" + par.join("+")]: new Date().toISOString() };
+      S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
+      toast(`Cargos juntados. A meta passou para ${gruposEf().length} cargos.`); break; }
+    case "grDesfazer": { const [tipo, chave] = String(btn.dataset.k || "").split(/:(.+)/); const aj = clone(S.grupos || {});
+      if (tipo === "sep") aj.sep = (aj.sep || []).filter(x => x !== chave);
+      else aj.jun = (aj.jun || []).filter(x => x.join("+") !== chave);
+      delete (aj.motivo || {})[btn.dataset.k]; delete (aj.em || {})[btn.dataset.k];
+      S.grupos = aj; S.grAberto = ""; await salvarGrupos(); render();
+      toast(`Agrupamento desfeito. A meta passou para ${gruposEf().length} cargos.`); break; }
     case "planoSIG": await exportarPlanoSIG(); break;
     case "cancelConfirm": S.confirm = null; rerender(); break;
     case "delAEP": S.confirm = "delAEP"; renderTitulo(); break;
