@@ -710,7 +710,7 @@ const EF_GRUPOS = [
   { n: "ANL PLANEJTO LOG MIN", e: "Analista de Planejamento de Logística Mineração", c: [["ANL PLANEJTO LOG MIN SR", 1], ["ANL PLANEJTO LOG MINERAC JR", 3], ["ANL PLANEJTO LOG MINERAC PL", 2]], p: 6, u: "GER COMERCL LOG MINERACAO" },
   { n: "ANL PLANEJTO SERVICOS TEC MINERAC", e: "Analista de Planejamento de Serviços Técnicos de Mineração", c: [["ANL PLANEJTO SERVICOS TEC MINERAC JR", 1]], p: 1, u: "GA SERVICO TEC GEOTECNICO PLANEJTO MINA" },
   { n: "ANL PROC BENEF MINERAC", e: "Analista de Processos Beneficiamento Mineração", c: [["ANL PROC BENEF MINERAC PL", 1]], p: 1, u: "GER OP MINA BENEF" },
-  { n: "ANL RELAC COMUNIDADE MINERAC", e: "", c: [["ANL RELAC COMUNIDADE MINERAC PL", 4], ["ANL RELAC COMUNIDADE MINERAC SR", 1]], p: 5, u: "GER RELAC COMUNIDADE" },
+  { n: "ANL RELAC COMUNIDADE MINERAC", e: "Analista de Relação Comunidade", c: [["ANL RELAC COMUNIDADE MINERAC PL", 4], ["ANL RELAC COMUNIDADE MINERAC SR", 1]], p: 5, u: "GER RELAC COMUNIDADE" },
   { n: "ANL RELAC EMPREG", e: "Analista de Relação de Empregados", c: [["ANL RELAC EMPREG JR", 1]], p: 1, u: "GER PESSOAS BP SA" },
   { n: "ANL RESP SOCIAL MINERAC", e: "Analista de Responsabilidade Social Mineração", c: [["ANL RESP SOCIAL MINERAC PL", 1], ["ANL RESP SOCIAL MINERAC SR", 1]], p: 2, u: "GER RELAC COMUNIDADE" },
   { n: "ANL RH", e: "Analista de Recursos Humanos", c: [["ANL RH PL", 2]], p: 2, u: "GER PESSOAS BP SA" },
@@ -862,6 +862,7 @@ const EF_DEPARA = {
   "Analista de Recursos Humanos Júnior": 21,
   "Analista de Recursos Humanos Pleno": 21,
   "Analista de Recursos Humanos Sênior": 21,
+  "Analista de Relação Comunidade": 18,
   "Analista de Relação de Empregados Júnior": 19,
   "Analista de Relação de Empregados Pleno": 19,
   "Analista de Responsabilidade Social Mineração Pleno": 20,
@@ -1241,7 +1242,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.28b";
+const VERSAO = "2026.12.28c";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1559,6 +1560,14 @@ const INCLUSAO_181226 = {
     { cargo: "Engenheiro Geotécnico de Barragem Sênior", sumaria: "Realizar inspeções visuais e monitorar instrumentos e estruturas geotécnicas e hidrogeológicas, analisar e interpretar a sistemática dos resultados e operação de sistemas integradores, acompanhar a disposição de rejeitos e estéreis de forma autônoma, direcionar manutenção das estruturas e atividades sem impactos operacionais." }
   ]
 };
+const CARGOS_NOVOS = [
+  { cargo: "Engenheiro de Manutenção Pleno", setor: "Gerência Engenharia de Manutenção", area: "Planejamento de Manutenção", eg: "1600135",
+    sumaria: "Analisar e acompanhar as atividades de manutenção dos ativos da ArcelorMittal Mineração Serra Azul, para atender aos prazos, custos, qualidade e produtividade do processo, de acordo com os procedimentos e normas da Unidade." },
+  { cargo: "Gerente de PCM Engenharia de Manutenção", setor: "Gerência Manutenção", area: "Manutenção Industrial e Manutenção Equipamentos Móveis", eg: "1600134",
+    sumaria: "Planejar, coordenar e gerenciar as atividades de cronograma da manutenção, engenharia de manutenção, projetos técnicos e programas de melhorias, assegurar a confiabilidade dos ativos, a otimização de recursos, a eficiência operacional e a implementação de soluções técnicas e de segurança, alinhadas às estratégias de negócio da organização." },
+  { cargo: INCLUSAO_181226.cargos[0].cargo, setor: INCLUSAO_181226.setor, area: INCLUSAO_181226.area, eg: INCLUSAO_181226.eg, sumaria: INCLUSAO_181226.cargos[0].sumaria },
+  ...INCLUSAO_071226.cargos.map(c => ({ cargo: c.cargo, setor: INCLUSAO_071226.setor, area: INCLUSAO_071226.area, eg: INCLUSAO_071226.eg, sumaria: c.sumaria }))
+];
 async function aplicarAjustes(){
   if (!S.carregado || !S.ajLidos || !S.db || S.ajRodando) return; S.ajRodando = true;
   const feitos = { ...(S.ajustes || {}) }, agora = new Date().toISOString(), docs = new Set(), cls = new Set();
@@ -1606,6 +1615,16 @@ async function aplicarAjustes(){
   };
   passo("inclusao-pcmso-071226", () => incluirCargos(INCLUSAO_071226));
   passo("inclusao-pcmso-181226", () => incluirCargos(INCLUSAO_181226));
+  /* 28/12/2026: os cinco cargos novos entram na meta. O que já existe é marcado; o que falta é criado, não iniciado. */
+  passo("cargos-novos-281226", () => {
+    CARGOS_NOVOS.forEach(c => {
+      let a = Object.values(S.aeps).find(x => !cancelada(x) && norm(x.meta?.cargo || "") === norm(c.cargo) && norm(x.meta?.setor || "") === norm(c.setor));
+      if (!a){ a = novaAEP(); a.status = "nao_iniciada"; a.criadoEm = agora; a.meta.cargo = c.cargo; a.meta.setor = c.setor; a.meta.area = c.area; a.meta.eg = c.eg;
+        a.meta.setorCopsoq = setorPeloDepara(c.setor, c.area) || ""; S.aeps[a.id] = a; }
+      a.trabalho = a.trabalho || {}; if (!String(a.trabalho.sumaria || "").trim()) a.trabalho.sumaria = c.sumaria;
+      delete a.foraMeta; a.cargoNovo = { em: "2026-12-28", motivo: "Cargo novo, criado depois do plano. Conta na meta mesmo que ainda não tenha ninguém na planilha do RH." };
+      docs.add(a.id); });
+  });
   /* Referência nova: um cargo do efetivo, uma AEP. Para o cargo que tem gente trabalhando e não tinha
      nenhuma AEP no sistema, o ajuste abre uma, não iniciada, com o nome do RH. Roda uma vez só. */
   passo("aep-por-cargo-efetivo", () => {
@@ -2575,7 +2594,7 @@ function linhasHome(lista){
     return `<tr class="click" data-open="${esc(a.id)}" tabindex="0">
       <td data-selcell style="width:34px;padding:0"><label style="display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer"><input type="checkbox" data-sel="${esc(a.id)}" ${S.sel.has(a.id) ? "checked" : ""} aria-label="Selecionar ${esc(a.numero)}"></label></td>
       <td class="mono"><a href="#aep=${encodeURIComponent(a.id)}" data-open="${esc(a.id)}" style="color:inherit;text-decoration:none" title="Botão direito: abrir em nova aba">${esc(a.numero)}</a></td>
-      <td><b>${esc(a.meta?.cargo || "Sem cargo")}</b>${foraMeta(a) ? ` <span class="chip fora" title="${esc(foraMetaTxt(a))}">fora da meta</span>` : ""}<div class="tiny faint">${esc((a.meta?.setor||"").trim())}${a.meta?.area ? " · " + esc(a.meta.area) : ""}</div></td>
+      <td><b>${esc(a.meta?.cargo || "Sem cargo")}</b>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}${foraMeta(a) ? ` <span class="chip fora" title="${esc(foraMetaTxt(a))}">fora da meta</span>` : ""}<div class="tiny faint">${esc((a.meta?.setor||"").trim())}${a.meta?.area ? " · " + esc(a.meta.area) : ""}</div></td>
       <td class="small">${esc(a.meta?.setorCopsoq || "—")}${altas ? ` <span class="chip ris" title="Subescalas acima de 3,66 no setor">${altas} alta${altas>1?"s":""}</span>` : ""}</td>
       <td><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${a.campo?.em ? `<div class="tiny faint" style="margin-top:3px">Coleta de campo ${fmtData(a.campo.em.slice(0,10))}</div>` : ""}${al ? `<div class="tiny" style="color:var(--bad-ink);margin-top:3px">${esc(al)}</div>` : ""}${(av => av.length ? `<div class="tiny avisoink" title="${esc(av.map(x => x.longo).join("\n"))}">⚠ ${esc(av[0].curto)}${av.length > 1 ? ` (+${av.length - 1})` : ""}</div>` : "")(st === "concluida" || st === "revisao" ? avisosAEP(a) : [])}</td>
       <td class="small">${colPlano(a)}</td>
@@ -2931,7 +2950,9 @@ const foraMetaTxt = a => foraMeta(a) ? String(a.foraMeta.motivo).trim() : "";
 const META_CORTE = "2026-12-28", META_INI = "2026-12";
 const feitaAEP = a => a.status === "concluida" || a.status === "revisao";
 const andAEP = a => a.status === "andamento" || a.status === "em_andamento";
-const contaSozinha = a => ((S.grupos || {}).conta || []).includes(a.id);
+/* Cargo novo, criado depois do plano: conta na meta com o nome da AEP, mesmo que ainda não tenha ninguém no RH. */
+const cargoNovo = a => !!(a && a.cargoNovo);
+const contaSozinha = a => cargoNovo(a) || ((S.grupos || {}).conta || []).includes(a.id);
 function mesMeta(a){
   if (!feitaAEP(a)) return "";
   const meses = mesesPlano(), ini = meses[0], fim = meses[meses.length-1], c = dataConcl(a), p = mesPlan(a);
@@ -3195,7 +3216,7 @@ function tabelaMesesHTML(D, mes){
     ${linha("Planejado somando os meses", x => x.pa, "sep")}
     ${linha("Realizado somando os meses", x => vazio(x) ? "" : x.ca)}
   </tbody></table>
-  <p class="s">Meta replanejada em 28/12/2026, com base nos cargos que têm pessoas trabalhando na planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}. As AEPs já realizadas ou em andamento contam uma a uma, e cada cargo ainda não avaliado conta uma vez. De setembro a novembro de 2026 o planejado é igual ao realizado, porque o restante foi redistribuído de dezembro de 2026 a julho de 2027. As AEPs concluídas até 28/12/2026 ficam no mês em que já estavam contadas; as seguintes contam no mês em que o documento foi concluído.</p>`;
+  <p class="s">Meta replanejada em 28/12/2026, com base nos cargos que têm pessoas trabalhando na planilha de efetivo do RH de ${esc(fmtData(EFETIVO.em))}. As AEPs já realizadas ou em andamento contam uma a uma, e cada cargo ainda não avaliado conta uma vez. Entram também os cargos novos, criados depois do plano, mesmo que ainda não tenham ninguém. De setembro a novembro de 2026 o planejado é igual ao realizado, porque o restante foi redistribuído de dezembro de 2026 a julho de 2027. As AEPs concluídas até 28/12/2026 ficam no mês em que já estavam contadas; as seguintes contam no mês em que o documento foi concluído.</p>`;
 }
 
 /* Justificativa das AEPs fora da meta, no mesmo PDF: elas aparecem no plano e no inventário,
@@ -4129,9 +4150,9 @@ function cargoItens(C){
 /* Uma linha por AEP: situação, como conta na meta e, na que ainda não começou, o botão de contar separada. */
 function vCargoAEP(a, D){
   const st = a.status || "nao_iniciada", x = D.porId[a.id], sep = contaSozinha(a);
-  const bt = st !== "nao_iniciada" || foraMeta(a) ? "" : sep ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Não contar separada</button>`
+  const bt = st !== "nao_iniciada" || foraMeta(a) || cargoNovo(a) ? "" : sep ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Não contar separada</button>`
     : !x ? `<button type="button" class="btn small ghost" data-act="grConta" data-id="${esc(a.id)}">Contar separada</button>` : "";
-  return `<div class="crga"><button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>
+  return `<div class="crga"><button type="button" class="btn small" data-open="${esc(a.id)}">${esc(a.numero)}</button><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}
     <span class="crgx">${esc((a.meta?.cargo || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</span><span class="tiny ${x ? "" : "faint"}">${esc(txtMeta(a, D))}</span>${bt}</div>`;
 }
 function vCargoItem(x, D){
@@ -5955,7 +5976,7 @@ const rhDoGrupo = g => g ? g.c.map(c => c[0]).join(", ") : "não está na planil
 function linhasPlanoSIG(D){
   const rot = { feito: "Realizada", andamento: "Em andamento", aberta: "A realizar", sem: "A realizar" };
   return D.itens.slice().sort((p, q) => (p.a ? idNum(p.a) : 9999) - (q.a ? idNum(q.a) : 9999))
-    .map(x => [...(x.a ? baseLinhaSIG(completar(x.a)) : ["", "", "", x.g.u || "", x.g.e || x.g.n]), rhDoGrupo(x.g), rot[x.sit], x.mes ? mesLongo(x.mes) : ""]);
+    .map(x => [...(x.a ? baseLinhaSIG(completar(x.a)) : ["", "", "", x.g.u || "", x.g.e || x.g.n]), rhDoGrupo(x.g) + (cargoNovo(x.a) ? " (cargo novo)" : ""), rot[x.sit], x.mes ? mesLongo(x.mes) : ""]);
 }
 function linhasNaoConta(D){
   return Object.values(S.aeps).filter(a => !D.porId[a.id]).sort((p, q) => idNum(p) - idNum(q)).map(a0 => { const a = completar(a0), g = grupoDaAEP(a), r = g && D.repG[g.id];
