@@ -1242,7 +1242,7 @@ function setPath(obj, path, val){
 let toastTimer;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
 function toastAcao(msg, rot, act, k){ const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="btn small" data-act="${act}" data-k="${esc(k)}" style="margin-left:8px;padding:2px 10px">${esc(rot)}</button>`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6500); }
-const VERSAO = "2026.12.28d";
+const VERSAO = "2026.12.28e";
 function setSaveState(txt){ const el = $("#savestate"); if (!el) return; const erro = /^Erro/.test(txt); el.textContent = txt; el.style.color = erro ? "var(--bad-ink)" : ""; el.style.fontWeight = erro ? "700" : "";
   if (erro) toast("Não salvou. Confira a internet e tente de novo. Se continuar, recarregue a página."); }
 /* Gravação em lote protegida: se a AEP mudou no banco depois que esta aba carregou (outra aba ou outro computador), não grava por cima */
@@ -1503,8 +1503,10 @@ function gruposEf(){
   GRUPOS_CACHE = L; return L;
 }
 /* Grupo de uma AEP. Null quando o cargo dela não tem ninguém trabalhando no efetivo. */
+/* Cargo que casa com o RH: na AEP dividida por função (Borracheiro - Oficina) é o cargo de origem (Borracheiro). */
+const cargoRH = a => (a && a.divisao && a.divisao.cargo) || (a && a.meta && a.meta.cargo) || "";
 function grupoDaAEP(a){
-  const i = baseDoCargo(a && a.meta && a.meta.cargo);
+  const i = baseDoCargo(cargoRH(a));
   if (i === undefined) return null;
   const L = gruposEf(), base = EF_GRUPOS[i];
   let g = L.find(x => x.base === i && !x.sep && !x.jun);
@@ -1525,7 +1527,14 @@ function sitGrupo(g){
   return "aberta";
 }
 /* AEP que não tem grupo: o cargo dela não tem mais ninguém trabalhando, então sai da meta. */
-const semEfetivo = a => !!(a && a.meta && chaveCargo(a.meta.cargo) && baseDoCargo(a.meta.cargo) === undefined);
+const semEfetivo = a => !!(a && a.meta && chaveCargo(a.meta.cargo) && baseDoCargo(cargoRH(a)) === undefined);
+const NIV_NOME = { JR: "Júnior", PL: "Pleno", SR: "Sênior" };
+/* Níveis do cargo no RH que esta AEP cobre: só a feita ou começada sem nível no nome, porque foi avaliada para todos. */
+function niveisCobertos(a){
+  if (!(feitaAEP(a) || andAEP(a)) || a.divisao || nivelDe(a.meta?.cargo)) return "";
+  const g = grupoDaAEP(a), N = g ? [...new Set(g.c.map(([c]) => nivelDe(c)).filter(Boolean))].map(n => NIV_NOME[n] || n) : [];
+  return N.length > 1 ? `vale para ${N.slice(0, -1).join(", ")} e ${N[N.length-1]}` : "";
+}
 async function salvarGrupos(){
   limparGrupos(); if (!S.db) return;
   setSaveState("Salvando…");
@@ -1567,6 +1576,18 @@ const CARGOS_NOVOS = [
     sumaria: "Planejar, coordenar e gerenciar as atividades de cronograma da manutenção, engenharia de manutenção, projetos técnicos e programas de melhorias, assegurar a confiabilidade dos ativos, a otimização de recursos, a eficiência operacional e a implementação de soluções técnicas e de segurança, alinhadas às estratégias de negócio da organização." },
   { cargo: INCLUSAO_181226.cargos[0].cargo, setor: INCLUSAO_181226.setor, area: INCLUSAO_181226.area, eg: INCLUSAO_181226.eg, sumaria: INCLUSAO_181226.cargos[0].sumaria },
   ...INCLUSAO_071226.cargos.map(c => ({ cargo: c.cargo, setor: INCLUSAO_071226.setor, area: INCLUSAO_071226.area, eg: INCLUSAO_071226.eg, sumaria: c.sumaria }))
+];
+/* Níveis com gente no RH (17/12/2026) que não tinham AEP. nome: a AEP sem nível passa a ser a do primeiro nível. */
+const DIVISOES_RH = [
+  { de: "AEP 85", nome: "Analista de Relação Comunidade Pleno", abrir: ["Analista de Relação Comunidade Sênior"] },
+  { de: "AEP 238", nome: "Técnico de Automação Industrial II", abrir: ["Técnico de Automação Industrial III"] },
+  { de: "AEP 134", nome: "Técnico de Sala de Controle do Beneficiamento I", abrir: ["Técnico de Sala de Controle do Beneficiamento II", "Técnico de Sala de Controle do Beneficiamento III"] },
+  { de: "AEP 110", abrir: ["Analista de Planejamento de Logística Mineração Júnior"] },
+  { de: "AEP 106", abrir: ["Engenheiro de Projetos Mineração Pleno"] },
+  { de: "AEP 132", abrir: ["Operador de Sala de Controle II"] },
+  { de: "AEP 88", abrir: ["Técnico em Geotecnia II"] },
+  { de: "AEP 225", abrir: ["Técnico de Manutenção Elétrica de Equipamentos Móveis II"] },
+  { de: "AEP 221", abrir: ["Técnico de Manutenção Mecânica de Equipamentos Móveis II"] }
 ];
 async function aplicarAjustes(){
   if (!S.carregado || !S.ajLidos || !S.db || S.ajRodando) return; S.ajRodando = true;
@@ -1636,6 +1657,24 @@ async function aplicarAjustes(){
       a.efetivo = { grupo: g.id, rh: g.c.map(c => c[0]), pessoas: g.p, em: EFETIVO.em,
         nota: `AEP aberta pela referência nova de meta: o cargo ${g.n} tem ${g.p} pessoa(s) trabalhando no efetivo do RH de ${EFETIVO.em} e não tinha nenhuma avaliação no sistema. Confirme a gerência e a área na etapa 1.` };
       S.aeps[a.id] = a; docs.add(a.id);
+    });
+    limparGrupos();
+  });
+  /* 28/12/2026: cada nível com gente no RH ganha a AEP dele, nos cargos ainda não avaliados. */
+  passo("divisoes-rh-281226", () => {
+    DIVISOES_RH.forEach(d => {
+      const m = aep(d.de); if (!m) return;
+      const livre = !d.nome || ((m.status || "nao_iniciada") === "nao_iniciada" && !nivelDe(m.meta?.cargo) && !m.divisao);
+      if (!livre) return;
+      const g = grupoDaAEP(m), tem = n => Object.values(S.aeps).some(x => norm(x.meta?.cargo || "") === norm(n));
+      const base = { ...m, divisao: null };
+      d.abrir.forEach(n => { if (tem(n)) return;
+        /* a AEP que o próprio sistema tinha aberto para este cargo do RH é aproveitada, para não sobrar uma vazia */
+        const sobra = Object.values(S.aeps).find(x => x.efetivo && !cargoNovo(x) && (x.status || "nao_iniciada") === "nao_iniciada" && g && (grupoDaAEP(x) || {}).id === g.id);
+        const b = aepDividida(base, n); b.criadoEm = agora;
+        if (sobra){ b.id = sobra.id; b.numero = sobra.numero; b.criadoEm = sobra.criadoEm || agora; }
+        S.aeps[b.id] = b; docs.add(b.id); });
+      if (d.nome){ m.divisao = { cargo: chaveCargo(m.meta.cargo), em: agora }; m.meta.cargo = d.nome; docs.add(m.id); }
     });
     limparGrupos();
   });
@@ -2187,7 +2226,7 @@ const conclusaoSugerida = r => (!r.faixa ? "" : r.altas.length ? "" : r.faixa ==
    ESTADO E BANCO
    ========================================================================= */
 const S = {
-  grupos: {}, grLidos: false, fCargo: "todos", qCargo: "", grAberto: "", grJun: "", verSemEf: false,
+  grupos: {}, grLidos: false, fCargo: "todos", qCargo: "", grAberto: "", grJun: "", grDiv: "", verSemEf: false,
   view:"home", aepId:null, step:1, aeps:{}, areas:{}, config:{},
   draft:null, dirty:false, saveTimer:null,
   editHz:null, hzErr:"", hzFiltro:"", hzCat:"",
@@ -2567,7 +2606,17 @@ function listaBase(comOcultas){
     /* AEP não iniciada de cargo sem ninguém no RH não aparece na lista. Ela não é apagada: fica no filtro
        "Não contam na meta" e na tela de Cargos. A que já foi feita ou começada aparece sempre. */
     .filter(a => comOcultas || S.verSemEf || !semEfetivo(a) || (a.status || "nao_iniciada") !== "nao_iniciada" || contaSozinha(a))
-    .filter(a => !t || norm(`${a.numero} ${a.meta?.cargo} ${a.meta?.setor} ${a.meta?.area} ${a.meta?.eg}`).includes(t));
+    .filter(a => !t || achaTexto(`${a.numero} ${a.meta?.cargo} ${a.meta?.setor} ${a.meta?.area} ${a.meta?.eg} ${rhBusca(a)}`, t));
+}
+/* Nomes do RH que entram na busca da AEP que não traz nível no nome. */
+const rhBusca = a => { const g = nivelDe(a.meta?.cargo) ? null : grupoDaAEP(a); return g ? g.c.map(c => c[0]).join(" ") : ""; };
+/* Acha pelo trecho inteiro ou, se não achar, por todas as palavras em qualquer ordem. Palavra curta (I, II, III) tem que ser igual. */
+function achaTexto(texto, busca){
+  const x = norm(texto), b = norm(busca);
+  if (/(^| )(i{1,3}|iv)$/.test(b) ? ` ${x} `.includes(`${b} `) : x.includes(b)) return true;   /* II no fim não acha III */
+  const ps = b.split(/\s+/).filter(Boolean); if (ps.length < 2) return false;
+  const W = new Set(x.split(/[^a-z0-9]+/)), NUM = { 1: "i", 2: "ii", 3: "iii" };
+  return ps.every(p => p.length <= 3 ? W.has(p) || (NUM[p] && W.has(NUM[p])) : x.includes(p));
 }
 /* Recorte da meta (realizadas, faltam, não contam): aplicado por cima dos outros filtros */
 function porRecorte(L, D, tipo){
@@ -2594,7 +2643,7 @@ function linhasHome(lista){
     return `<tr class="click" data-open="${esc(a.id)}" tabindex="0">
       <td data-selcell style="width:34px;padding:0"><label style="display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer"><input type="checkbox" data-sel="${esc(a.id)}" ${S.sel.has(a.id) ? "checked" : ""} aria-label="Selecionar ${esc(a.numero)}"></label></td>
       <td class="mono"><a href="#aep=${encodeURIComponent(a.id)}" data-open="${esc(a.id)}" style="color:inherit;text-decoration:none" title="Botão direito: abrir em nova aba">${esc(a.numero)}</a></td>
-      <td><b>${esc(a.meta?.cargo || "Sem cargo")}</b>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}${foraMeta(a) ? ` <span class="chip fora" title="${esc(foraMetaTxt(a))}">fora da meta</span>` : ""}<div class="tiny faint">${esc((a.meta?.setor||"").trim())}${a.meta?.area ? " · " + esc(a.meta.area) : ""}</div></td>
+      <td><b>${esc(a.meta?.cargo || "Sem cargo")}</b>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}${foraMeta(a) ? ` <span class="chip fora" title="${esc(foraMetaTxt(a))}">fora da meta</span>` : ""}${niveisCobertos(a) ? `<div class="tiny">${esc(niveisCobertos(a))}</div>` : ""}<div class="tiny faint">${esc((a.meta?.setor||"").trim())}${a.meta?.area ? " · " + esc(a.meta.area) : ""}</div></td>
       <td class="small">${esc(a.meta?.setorCopsoq || "—")}${altas ? ` <span class="chip ris" title="Subescalas acima de 3,66 no setor">${altas} alta${altas>1?"s":""}</span>` : ""}</td>
       <td><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${a.campo?.em ? `<div class="tiny faint" style="margin-top:3px">Coleta de campo ${fmtData(a.campo.em.slice(0,10))}</div>` : ""}${al ? `<div class="tiny" style="color:var(--bad-ink);margin-top:3px">${esc(al)}</div>` : ""}${(av => av.length ? `<div class="tiny avisoink" title="${esc(av.map(x => x.longo).join("\n"))}">⚠ ${esc(av[0].curto)}${av.length > 1 ? ` (+${av.length - 1})` : ""}</div>` : "")(st === "concluida" || st === "revisao" ? avisosAEP(a) : [])}</td>
       <td class="small">${colPlano(a)}</td>
@@ -4125,7 +4174,7 @@ function vCargos(){
   const opf = (k, r) => { const n = k === "todos" ? C.itens.length : k === "juntas" ? C.itens.filter(x => x.aeps.some(juntaCom)).length : cnt(k);
     return `<option value="${k}"${S.fCargo === k ? " selected" : ""}>${r} (${n})</option>`; };
   return `<div class="pagehead"><div><h1>Cargos</h1>
-      <p class="sub">A meta é de <b>${C.total}</b> avaliações. Cada AEP conta uma, nos cargos com gente trabalhando pela planilha do RH de ${esc(fmtData(EFETIVO.em))} (${EFETIVO.pessoas} pessoas). Se na prática duas fazem a mesma coisa, use <b>Juntar</b>.</p></div></div>
+      <p class="sub">A meta é de <b>${C.total}</b> avaliações. Cada AEP conta uma, nos cargos com gente trabalhando pela planilha do RH de ${esc(fmtData(EFETIVO.em))} (${EFETIVO.pessoas} pessoas). Se duas fazem a mesma coisa, use <b>Juntar</b>. Se o mesmo cargo faz funções diferentes, use <b>Dividir</b>.</p></div></div>
   <div class="stats"><div class="stat"><b>${C.total}</b><span>Meta</span></div><div class="stat"><b>${C.feitos}</b><span>Realizadas</span></div><div class="stat"><b>${C.andamento}</b><span>Em andamento</span></div><div class="stat"><b>${C.abertas}</b><span>Faltam fazer</span></div></div>
   <div class="panel" style="margin:12px 0"><div class="panel-b">
     <div class="melfilt">
@@ -4147,7 +4196,7 @@ function cargoItens(C){
     if (S.fCargo === "juntas") { if (!x.aeps.some(juntaCom)) return false; }
     else if (S.fCargo !== "todos" && x.sit !== S.fCargo) return false;
     if (!q) return true;
-    return norm(x.g.n + " " + x.g.e + " " + x.g.c.map(c => c[0]).join(" ") + " " + x.aeps.map(a => a.numero + " " + (a.meta?.cargo || "")).join(" ")).includes(q);
+    return achaTexto(x.g.n + " " + x.g.e + " " + x.g.c.map(c => c[0]).join(" ") + " " + x.aeps.map(a => a.numero + " " + (a.meta?.cargo || "")).join(" "), q);
   });
 }
 /* Uma linha por AEP: situação, como conta na meta e, na que ainda não começou, o botão de juntar ou separar. */
@@ -4156,8 +4205,31 @@ function vCargoAEP(a, D){
   const bt = st !== "nao_iniciada" || foraMeta(a) ? "" : j ? bot("grSepara", "Separar")
     : semEfetivo(a) && !cargoNovo(a) ? bot("grConta", x ? "Não contar na meta" : "Contar na meta")
     : x && S.grJun !== a.id ? bot("grJunAbre", "Juntar") : "";
+  const dv = x && !foraMeta(a) && S.grDiv !== a.id ? bot("grDivAbre", "Dividir") : "", nc = niveisCobertos(a);
   return `<div class="crga"><button type="button" class="btn small" data-open="${id}">${esc(a.numero)}</button><span class="chip ${STATUS_CLS[st]}">${STATUS[st]}</span>${cargoNovo(a) ? ` <span class="chip draft" title="${esc(a.cargoNovo.motivo || "")}">cargo novo</span>` : ""}
-    <span class="crgx">${esc((a.meta?.cargo || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</span><span class="tiny ${x ? "" : "faint"}">${esc(txtMeta(a, D))}</span>${bt}</div>${S.grJun === a.id && x ? vJuntar(a) : ""}`;
+    <span class="crgx">${esc((a.meta?.cargo || "").trim())}${a.meta?.area ? ` · ${esc(a.meta.area.trim())}` : ""}</span><span class="tiny ${x ? "" : "faint"}">${esc(txtMeta(a, D))}${nc ? ` · ${esc(nc)}` : ""}</span>${bt}${dv}</div>${S.grJun === a.id && x ? vJuntar(a) : ""}${S.grDiv === a.id && x ? vDividir(a) : ""}`;
+}
+/* Dividir: uma função (ou nível) por linha. A AEP não iniciada fica com a primeira linha; a feita ou começada fica como está. */
+const divRenomeia = a => !feitaAEP(a) && !andAEP(a) && !a.divisao;
+function nomeDivisao(a, linha){
+  const base = chaveCargo(cargoRH(a)), t = chaveCargo(linha), n = nivelDe(t);
+  const nv = /^(I{1,3}|IV|J[úu]nior|Pleno|S[êe]nior|JR|PL|SR)$/i.test(t) ? NIV_NOME[n] || n : { 1: "I", 2: "II", 3: "III" }[t];
+  return nv ? `${semNivelTxt(base)} ${nv}` : `${base} - ${t}`;
+}
+function vDividir(a){
+  const r = divRenomeia(a), g = grupoDaAEP(a), nv = g && !nivelDe(a.meta?.cargo) && g.c.length > 1 ? g.c.map(([c]) => NIV_NOME[nivelDe(c)] || nivelDe(c)).filter(Boolean) : [];
+  return `<div class="crgacao"><label class="f"><span>Dividir ${esc(a.numero)} · ${esc(cargoRH(a).trim())}: escreva uma função por linha</span>
+      <textarea id="grdiv" rows="4" placeholder="ex.:&#10;Oficina&#10;Campo"></textarea></label>
+    <p class="tiny muted">${r ? `A primeira linha fica na ${esc(a.numero)}. Cada uma das outras abre uma AEP nova.` : `A ${esc(a.numero)} fica como está. Cada linha abre uma AEP nova.`} O nome sai como “${esc(nomeDivisao(a, "Oficina"))}”. Se depois vir que é a mesma coisa, use Juntar.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" type="button" data-act="grDivide" data-id="${esc(a.id)}">Dividir</button>${nv.length ? `<button class="btn small ghost" type="button" data-act="grDivNiv" data-niv="${esc(nv.join("|"))}">Usar os níveis do RH (${esc(nv.join(", "))})</button>` : ""}<button class="btn small ghost" type="button" data-act="grDivAbre" data-id="">Cancelar</button></div></div>`;
+}
+/* AEP nova a partir de outra do mesmo cargo: leva a identificação e a descrição do cargo, nada da avaliação. */
+function aepDividida(a, nome){
+  const n = novaAEP(); n.status = "nao_iniciada";
+  ["setor", "area", "eg", "setorCopsoq", "turnos"].forEach(k => { if (a.meta?.[k]) n.meta[k] = a.meta[k]; });
+  n.meta.cargo = nome; n.trabalho = n.trabalho || {}; if (a.trabalho?.sumaria) n.trabalho.sumaria = a.trabalho.sumaria;
+  n.divisao = { cargo: cargoRH(a), de: a.id, em: new Date().toISOString() }; if (cargoNovo(a)) n.cargoNovo = clone(a.cargoNovo);
+  return n;
 }
 /* Escolha da AEP que vai cobrir esta: primeiro as do mesmo cargo no RH, depois as outras. */
 function vJuntar(a){
@@ -6443,7 +6515,25 @@ document.addEventListener("click", async e => {
       aj.conta = tem ? aj.conta.filter(x => x !== id) : [...(aj.conta || []), id];
       S.grupos = aj; await salvarGrupos(); agendarPlanoMeta(); render();
       toast(`${S.aeps[id]?.numero || "AEP"} ${tem ? "saiu da meta" : "entrou na meta"}. A meta passou para ${metaTotal()}.`); break; }
-    case "grJunAbre": S.grJun = btn.dataset.id || ""; render(); break;
+    case "grJunAbre": S.grJun = btn.dataset.id || ""; S.grDiv = ""; render(); break;
+    case "grDivAbre": S.grDiv = btn.dataset.id || ""; S.grJun = ""; render(); break;
+    case "grDivNiv": { const t = $("#grdiv"); if (t) t.value = String(btn.dataset.niv || "").split("|").join("\n"); break; }
+    case "grDivide": { const a = S.aeps[btn.dataset.id]; if (!a) break;
+      const r = divRenomeia(a), Ls = String(($("#grdiv") || {}).value || "").split("\n").map(chaveCargo).filter(Boolean), nomes = Ls.map(l => nomeDivisao(a, l));
+      if (Ls.length < (r ? 2 : 1)){ toast(r ? "Escreva pelo menos duas funções, uma por linha." : "Escreva pelo menos uma função."); break; }
+      if (new Set(nomes.map(norm)).size < nomes.length){ toast("Tem função repetida. Cada linha precisa ser diferente."); break; }
+      const ja = Object.values(S.aeps).find(b => b.id !== a.id && !cancelada(b) && norm(b.meta?.area || "") === norm(a.meta?.area || "") && nomes.some(n => norm(n) === norm(b.meta?.cargo || "")));
+      if (ja){ toast(`Já existe a ${ja.numero} com o nome ${ja.meta.cargo} nesta área.`); break; }
+      btn.disabled = true; const aj = clone(S.grupos || {}), novas = []; let mudou = false;
+      try {
+        for (const n of r ? nomes.slice(1) : nomes){ const b = aepDividida(a, n); S.aeps[b.id] = b;
+          try { await gravarAEPLote(b.id, b); } catch(e){ delete S.aeps[b.id]; throw e; } novas.push(b); }
+        if (r){ const c = clone(a); c.divisao = { cargo: cargoRH(a), em: new Date().toISOString() }; c.meta.cargo = nomes[0]; c.atualizadoEm = new Date().toISOString(); await gravarAEPLote(a.id, c); S.aeps[a.id] = c; }
+        if (semEfetivo(a) && !cargoNovo(a)){ aj.conta = [...new Set([...(aj.conta || []), ...(feitaAEP(a) || andAEP(a) ? [] : [a.id]), ...novas.map(b => b.id)])]; mudou = true; }
+      } catch(e){ toast("Não foi possível gravar tudo. Recarregue a página (F5) e confira o cargo."); render(); break; }
+      if (mudou){ S.grupos = aj; await salvarGrupos(); }
+      S.grDiv = ""; agendarPlanoMeta(); render();
+      toast(`${novas.length} AEP(s) aberta(s): ${novas.map(b => b.numero).join(", ")}. A meta passou para ${metaTotal()}.`); break; }
     case "grJunta": { const id = btn.dataset.id, alvo = ($("#grjun") || {}).value || ""; if (!alvo){ toast("Escolha com qual AEP juntar."); break; }
       const aj = clone(S.grupos || {}); aj.junta = { ...(aj.junta || {}), [id]: alvo };
       /* quem estava juntada com esta passa para a mesma AEP, para ninguém ficar pendurada numa que não conta */
